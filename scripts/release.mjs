@@ -33,11 +33,20 @@ if(process.argv.includes('--publish')){
  const r=await fetch(site+'/__deploy',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json','X-Release-Identity':value},body})
  const result=await r.text()
  assert(r.ok && result===sha,'Upload '+r.status+' '+result.slice(0,120))
- const live=await fetch(site+'/?revision='+sha)
- assert(live.ok)
- assert(Buffer.from(await live.arrayBuffer()).equals(bytes),'Live HTML differs')
+ const hash=b=>createHash('sha256').update(b).digest('hex')
+ for(let i=0;i<4;i++){
+   const live=await fetch(site+'/?revision='+sha+'&try='+i,{headers:{'accept-encoding':'identity','cache-control':'no-cache'}})
+   const data=Buffer.from(await live.arrayBuffer())
+   const rev=live.headers.get('x-game-revision')
+   console.log('Live check',live.status,rev,bytes.length,data.length,hash(bytes),hash(data))
+   if(live.ok && data.equals(bytes) && (!rev || rev===sha)) break
+   if(i===3){
+     console.log('Content type',live.headers.get('content-type'),'First difference',bytes.findIndex((v,j)=>v!==data[j]),'Game found',data.includes('Bếp Mơ'))
+     assert.fail('Live HTML differs')
+   }
+   await new Promise(resolve=>setTimeout(resolve,3000))
+ }
  const version=await fetch(site+'/__version?revision='+sha)
  assert.equal(await version.text(),sha)
- console.log('Verified',site,sha,createHash('sha256').update(bytes).digest('hex'))
+ console.log('Verified',site,sha,hash(bytes))
 }
-
