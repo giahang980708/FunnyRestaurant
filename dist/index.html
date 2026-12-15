@@ -1,4 +1,4 @@
-<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.13.2 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.14 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
 <style>
 *{box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow:hidden;color:#59372b;background:#acdb76;font: bold 15px "Trebuchet MS",Arial,sans-serif}
@@ -237,6 +237,30 @@ footer{bottom:0;left:0;right:0;gap:0;flex-direction:column-reverse}
 <span id=xpTrack><i id=exp></i><span id=level></span></span><span id=num></span></button>
 <button id=approval title="Mức hài lòng · Mở sổ quán" onclick="report()"><svg viewBox="0 0 42 42"><path d="M21 38C-19 15 11-6 21 10 32-6 60 15 21 38Z" stroke="#94434a" stroke-width="2" fill="#ff7169"/><path d="M8 16q0-5 6-5" stroke="#fff6db" stroke-width="3" stroke-linecap="round" fill="none"/><path d="M15 21q6 8 12 0" fill="none" stroke="#852e42" stroke-width="2"/></svg><span id=rating></span></button>
 </header>
+<style>#social{position:fixed;top:50px;right:10px;z-index:3;background:#285775;border:2px solid #fff8de;color:white;display:flex;align-items:center;gap:6px;border-radius:22px;font:bold 14px Arial;padding:7px 13px;box-shadow:0 2px 4px #183b5144}
+#social svg{width:21px;height:20px}
+.account{font:16px/1.4 Arial;color:#284663}
+.account .primary,.account button{display:inline-block;background:#255471;color:white;padding:10px 12px;font:700 14px Arial;text-decoration:none;border-radius:12px;box-shadow:none;border:0}
+.account .quiet{color:#285775;background:#ebf2f4}
+.account input{width:100%;min-width:0;font:16px Arial;padding:10px;border:1px solid #86a7ae;border-radius:10px;color:#203548;background:white;user-select:text}
+.account form,.peer,.listhead,.socialfoot,.codebox{display:flex;gap:6px;align-items:center;justify-content:space-between;margin:13px 0}
+.account form button,.peer button{white-space:nowrap}
+.codebox{background:#d9f1df;padding:12px;border-radius:16px;font-size:14px}
+.codebox b{display:block;font:700 16px monospace;user-select:all}
+.peer{border-top:1px solid #c1cfd5;padding-top:10px;font-size:14px;flex-wrap:wrap}
+.peer div{flex:1;min-width:112px;overflow-wrap:anywhere}
+.peer strong,.peer small{display:block}
+.peer small{font:12px monospace}
+.listhead{font-weight:bold}#feedback{font-weight:bold;color:#824321}#feedback:empty{display:none}
+#tourBanner{display:none}
+.tour :is(#hud7,#controls,#foot),body:has(#edit:not([hidden])) #social{display:none}
+.tour #tourBanner{display:grid;position:fixed;bottom:16px;left:50%;transform:translateX(-50%);border-radius:18px;padding:12px 20px;background:#fff7df;color:#244964;text-align:center;min-width:min(80vw,340px);box-shadow:0 3px 10px #2a563d44}
+.tour #zoom{bottom:104px}.tour #social{top:14px}
+.connecting :is(#hud7,#controls,#foot,#scene){pointer-events:none}
+@media(max-width:640px),(max-height:490px){#social{top:39px;right:5px;font-size:13px;padding:5px 9px}.account button{padding:10px 8px}.account form input{font-size:14px}.codebox b{font-size:14px}}
+</style>
+<button id=social onclick="socialPanel()"><svg viewBox="0 0 24 22" fill="#fff5d6"><circle cx="9" cy="6" r="5"/><path d="M1 20v-3a8 6 0 0 1 16 0v3z"/><circle cx="18" cy="7" r="3.5"/><path d="M17 12Q24 11 23 19H19Q19 14 17 12"/></svg><span id=socialLabel>Đăng nhập</span></button>
+<div id=tourBanner><b id=tourTitle></b><small id=tourTime></small></div>
 <div id=controls>
 <button id=sound onclick="audio()" aria-pressed=false aria-label="Tắt âm thanh" title="Âm thanh"><svg viewBox="0 0 24 24"><path d="M2 8h5l6-5v18l-6-5H2Z" fill="white"/><path d="M16 8q4 4 0 8m3-11q6 7 0 14" stroke="white" fill="none" stroke-width="2" stroke-linecap="round"/></svg></button>
 <button id=pause onclick="stopGame()" title="Tạm dừng" aria-label="Tạm dừng"><svg viewBox="0 0 24 24" fill="white"><path id=pauseMark d="M5 4h5v16H5ZM14 4h5v16h-5Z"/></svg></button>
@@ -255,7 +279,7 @@ footer{bottom:0;left:0;right:0;gap:0;flex-direction:column-reverse}
 <script>
 const $=id=>document.getElementById(id),screenC=$('scene'),ctx=screenC.getContext('2d'),rnd=Math.random,pi=Math.PI,sin=Math.sin,cos=Math.cos;
 let c=ctx,W,H,S,ox,oy,z=1,dx=0,dy=0,t=0,rate=1,paused=false,editing=false,tool='',sel=null,hover=null,notes=[],msg,ac,on=true;
-let trayHeight=0;function resize(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio,2);screenC.width=W*d;screenC.height=H*d;ctx.scale(d,d);if(!$("foot").hidden)trayHeight=$("foot").getBoundingClientRect().height}
+let trayHeight=0;function resize(){W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio,2);screenC.width=W*d;screenC.height=H*d;ctx.scale(d,d);if(document.body.classList.contains('tour'))trayHeight=90;else if(!$("foot").hidden)trayHeight=$("foot").getBoundingClientRect().height}
 onresize=resize;resize();
 const save=()=>c.save(),back=()=>c.restore(),at=(x,y,s=1)=>{save();c.translate(x,y);c.scale(s,s)},ink='#594c4155',white='#fffdf0',red='#f25943',teal='#37aa9a',yellow='#ffd14f';
 function paint(f,l,w=1.6){if(f){c.fillStyle=f;c.fill()}if(l){c.strokeStyle=l;c.lineWidth=w;c.lineJoin=c.lineCap='round';c.stroke()}}
@@ -728,6 +752,7 @@ function entry(o){return courtyard?position(o,2):[o.x+1,o.y]}
 function serving(o){return courtyard?position(o,-1):[o.x-1,o.y]}
 function occupies(o,x,y){if(o.x===x&&o.y===y)return true;if(o.k!=='table')return false;let [a,b]=position(o,1);return a===x&&b===y}
 function bubble(o){let [a,b]=seatDir(o);return [34*(a-b),a+b>0?-99:-143]}
+const starter=structuredClone(data)
 try{
  const saved=JSON.parse(localStorage.getItem(saveSlot))
  const earlier=terrace&&!saved&&JSON.parse(localStorage.getItem('bepMoCourtyard5'))
@@ -735,8 +760,6 @@ try{
  else if(earlier)data={...earlier,items:data.items}
 }catch{}
 let D=data,items=D.items.map(([k,x,y])=>({k,x,y})),tables=()=>items.filter(o=>o.k==='table'),gates=[11,5],workers=[{x:2,y:4,i:1},{x:3,y:7,i:2}],visitors=[],queue=[],timer=0,spawn=0,clock=0;
-function persist(){D.items=items.map(o=>[o.k,o.x,o.y]);try{localStorage.setItem(saveSlot,JSON.stringify(D));return true}catch{return false}}
-function manualSave(){say(persist()?'Đã lưu trên thiết bị này':'Trình duyệt không cho phép lưu dữ liệu')}
 function blocked(x,y){return x<0||y<0||x>=12||y>=10||(x===1&&y>=2&&y<=4)||items.some(o=>occupies(o,x,y))}
 function path(a,b,x,y){let q=[[a,b,[]]],seen=new Set;for(let [u,v,r] of q){if(u===x&&v===y)return r;let key=u*100+v;if(seen.has(key))continue;seen.add(key);for(let [i,j] of [[u+1,v],[u-1,v],[u,v-1],[u,v+1]])if(!blocked(i,j))q.push([i,j,r.concat([[i,j]])])}return null}
 function go(o,x,y){o.route=path(Math.round(o.x),Math.round(o.y),x,y)||[]}
@@ -755,8 +778,10 @@ function distract(g,start=false){
  }
  return false
 }
-if(courtyard)for(let i of [8,4]){let g={i};if(distract(g,true))visitors.push(g)}
 function visit(o){o.g=3+Math.floor(rnd()*9);o.phase='in';let g={x:13,y:-4,o,i:o.g,arriving:true,route:[[13,5],[11,5]]};visitors.push(g)}
+function seedRoom(){
+if(courtyard)for(let i of [8,4]){let g={i};if(distract(g,true))visitors.push(g)}
+
 tables().forEach((o,i)=>{if(i<11){o.g=[3,4,6,10,11,5,7,8,9,10,5][i];order(o);if(i%3!==0&&i!==7||i===9){queue.pop();o.phase='eat';o.left=i+4}else if(i===3||i===7){queue.pop();o.ready=true;o.cook=4}}else visit(o)});
 if(courtyard){
  const starts=[[2,4],[2,5]]
@@ -765,8 +790,10 @@ if(courtyard){
  if(o?.ready&&path(x,y,...serving(o))){w.o=o;w.carry=o.busy=true;go(w,...serving(o))}
  }})
 }
+}
+seedRoom()
 function pop(o,s){let [x,y]=P(o.x,o.y);notes.push({x,y:y-88,s,life:1.6})}
-function gain(o){let amount=12+o.d*2+4*D.lv[o.d]+items.filter(v=>v.k==='arcade').length;D.cash+=amount;D.sold++;D.rep=Math.min(100,D.rep+1);D.xp+=5+D.lv[o.d];pop(o,'+'+amount+' xu');ping(860);if(D.xp>=40*D.lvl){D.xp-=40*D.lvl;D.lvl++;D.cash+=90;say('Lên cấp '+D.lvl+'! Nhận 90 xu')}}
+function gain(o){if(visiting)return;let amount=12+o.d*2+4*D.lv[o.d]+items.filter(v=>v.k==='arcade').length;D.cash+=amount;D.sold++;D.rep=Math.min(100,D.rep+1);D.xp+=5+D.lv[o.d];pop(o,'+'+amount+' xu');ping(860);if(D.xp>=40*D.lvl){D.xp-=40*D.lvl;D.lvl++;D.cash+=90;say('Lên cấp '+D.lvl+'! Nhận 90 xu')}}
 function update(dt){t+=dt;clock+=dt;spawn-=dt;if(spawn<=0){let a=tables().find(o=>!o.phase);if(a)visit(a);spawn=.75}
 D.energy=D.energy.map(e=>Math.max(0,e-dt*.26));let mult=i=>.5+D.energy[i]/150;
 for(let g of visitors)if(move(g,dt,g.arriving||g.leaving?3.3:2.55)){
@@ -877,17 +904,181 @@ let down;
 screenC.onpointerdown=e=>{down=[e.clientX,e.clientY,dx,dy];screenC.setPointerCapture(e.pointerId)}
 screenC.onpointermove=e=>{hover=cell(e);if(!down)return;let x=e.clientX-down[0],y=e.clientY-down[1];if(Math.hypot(x,y)>6){down[4]=1;dx=Math.max(-S*510,Math.min(S*510,down[2]+x));dy=Math.max(-S*300,Math.min(S*300,down[3]+y))}}
 screenC.onpointercancel=()=>down=null;
-screenC.onpointerup=e=>{let a=down;down=null;if(!a||a[4])return;let [x,y]=coords(e);if(editing){if(!sel&&!tool){let m=items.find(o=>{let [u,v]=P(o.x,o.y);return Math.abs(u-x)<31&&y<v&&y>v-(o.k==='table'?41:60)});if(m)return arrange(m.x,m.y)}return arrange(...cell(e))}
+screenC.onpointerup=e=>{let a=down;down=null;if(!a||a[4]||visiting||loading)return;let [x,y]=coords(e);if(editing){if(!sel&&!tool){let m=items.find(o=>{let [u,v]=P(o.x,o.y);return Math.abs(u-x)<31&&y<v&&y>v-(o.k==='table'?41:60)});if(m)return arrange(m.x,m.y)}return arrange(...cell(e))}
 if(paused)return;let q=tables().find(o=>{let [u,v]=P(o.x,o.y);return o.phase==='wait'&&!o.ready&&Math.hypot(u+bubble(o)[0]-x,v+bubble(o)[1]-y)<34});if(q){if(q.ready)say('Món đã sẵn sàng, chờ phục vụ');else{q.cook=4;queue=queue.filter(o=>o!==q);q.ready=true;pop(q,'Xong!')}return}
 for(let o of tables()){let [u,v]=P(o.x,o.y);if(Math.hypot(x-u,y-v+24)<38){if(o.phase==='dirty'){for(let w of workers)if(w.o===o){w.o=null;w.route=[]}o.phase='';o.busy=o.warn=false;D.cash+=3;pop(o,'+3 xu');hud()}else say(o.phase==='eat'?'Khách đang ăn '+dishes[o.d].toLowerCase():o.phase==='wait'?'Đang chờ '+dishes[o.d].toLowerCase():'Đang đón khách');return}}}
 screenC.onwheel=e=>scaleBy(e.deltaY>0?.91:1.1)
-onkeydown=e=>{if(e.key==='Escape'){closeBox();finish()}if(e.code==='Space'&&e.target===document.body)stopGame()}
-addEventListener('pagehide',persist)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)persist()})
+onkeydown=e=>{if(visiting||loading)return;if(e.key==='Escape'){closeBox();finish()}if(e.code==='Space'&&e.target===document.body)stopGame()}
+document.body.classList.add('connecting')
+let account=null,loading=true,visiting=false,conflict=false,writing=null,lastSaved='',offline=false
+const params=new URLSearchParams(location.search)
+const localCopy=()=> 'bepmo.pending.'+account.id
+const snapshot=()=>{D.items=items.map(o=>[o.k,o.x,o.y]);return JSON.stringify(D)}
+const copyName=s=>s.replace(/[&<>"']/g,'')
+const momentVN=ms=>new Date(ms).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})
+async function api(route,body,keepalive=false){
+ const r=await fetch('/api/'+route,{cache:'no-store',keepalive,signal:AbortSignal.timeout(12000),
+ ...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,id:account.id})}:{})})
+ const value=await r.json()
+ if(!r.ok)throw Object.assign(Error(value.error||'Không thể kết nối.'),{status:r.status})
+ return value
+}
+function profileLabel(){
+ $('socialLabel').textContent=loading?'Đang mở…':visiting?'Về quán':conflict?'Xem bản lưu':offline?'Mất kết nối':account?.revision?'Bạn bè':account?'Tạo quán':'Đăng nhập'
+}
+function persist(){
+ if(loading||visiting||conflict)return false
+ try{
+ const text=snapshot()
+ if(!account?.revision)localStorage.setItem(saveSlot,text)
+ else if(account.revision&&text!==lastSaved)localStorage.setItem(localCopy(),JSON.stringify({revision:account.revision,text}))
+ return true
+ }catch{return false}
+}
+async function sync(keep=false){
+ if(loading||visiting||!account?.revision||conflict)return false
+ if(writing)return writing
+ const text=snapshot()
+ if(text===lastSaved)return true
+ persist()
+ writing=api('save',{revision:account.revision,name:account.name,game:JSON.parse(text)},keep)
+ .then(value=>{
+ Object.assign(account,value);lastSaved=text;offline=false
+ try{const prev=JSON.parse(localStorage.getItem(localCopy()))
+ if(prev?.text===text)localStorage.removeItem(localCopy())}catch{}
+ persist();return true
+ }).catch(e=>{
+ if([401,403,409].includes(e.status)){conflict=true;say(e.message)}
+ else offline=true
+ return false
+ }).finally(()=>{writing=null;profileLabel()})
+ return writing
+}
+async function manualSave(){
+ if(!account)return say(persist()?'Đã lưu trên máy. Đăng nhập để lưu online.':'Chưa thể lưu trên máy.')
+ if(!account.revision||conflict)return socialPanel()
+ say(await sync()?'Đã lưu online':'Chưa đồng bộ. Mở mục tài khoản để kiểm tra.')
+}
+function loadRestaurant(game){
+ D=game;items=D.items.map(([k,x,y])=>({k,x,y}));workers=[{x:2,y:4,i:1},{x:3,y:7,i:2}]
+ visitors=[];queue=[];notes=[];clock=0;spawn=0;t=0
+ seedRoom();hud()
+}
+function accountDialog(title,html){
+ show(title,'<div class="account">'+html+'<p id="feedback" role="status"></p></div>')
+}
+function feedback(s){if($('feedback'))$('feedback').textContent=s;else say(s)}
+function failure(e){feedback(e.status?e.message:'Mạng chưa ổn định. Thử lại nhé.')}
+async function leaveSite(){
+ if(account?.revision&&!conflict){
+ if(writing)await writing
+ if(!await sync()){feedback('Chưa lưu được quán. Thử lại trước khi đăng xuất.');return}
+ }
+ location.assign('/signout-with-chatgpt?return_to=/')
+}
+const exitLink='<button class="quiet" onclick="leaveSite()">Đăng xuất</button>'
+function createForm(){
+ accountDialog('Đặt tên quán','<p>Chọn tên để bạn bè nhận ra quán của bạn.</p><label>Tên quán<input id="shopName" maxlength="24" value="Bếp Mơ" autocomplete="off"></label><p>Quán trên máy · Cấp '+D.lvl+' · '+D.cash+' xu · '+tables().length+' bàn</p><button onclick="openShop(false)">Dùng quán trên máy</button> <button class="quiet" onclick="openShop(true)">Tạo quán mới</button><p>Bản chơi khách trên máy vẫn được giữ riêng.</p>'+exitLink)
+}
+async function openShop(fresh){
+ const name=$('shopName').value.trim()
+ if(!name)return feedback('Bạn nhập tên quán nhé.')
+ const game=fresh?structuredClone(starter):JSON.parse(snapshot())
+ try{
+ const result=await api('save',{name,game,revision:null})
+ Object.assign(account,{name,...result});loadRestaurant(game);lastSaved=snapshot();profileLabel();socialPanel()
+ }catch(e){failure(e)}
+}
+async function socialPanel(){
+ if(loading||editing)return
+ if(visiting){location.replace('/');return}
+ if(!account){
+ if(offline)return accountDialog('Chưa kết nối được','<p>Bạn đang chơi trên máy này.</p><button onclick="location.reload()">Kết nối lại</button>')
+ return accountDialog('Quán của bạn','<p>Đăng nhập để lưu quán trên nhiều thiết bị, kết bạn và ghé quán của nhau.</p><a class="primary" target="_top" onclick="persist()" href="/signin-with-chatgpt?return_to=%2F%3Faccount%3D1">Đăng nhập bằng ChatGPT</a><p>Bạn vẫn có thể chơi khách. Tiến trình khách chỉ lưu trên trình duyệt này.</p><button class="quiet" onclick="closeBox()">Chơi khách</button>')
+ }
+ if(!account.revision)return createForm()
+ if(conflict)return accountDialog('Kiểm tra bản lưu','<p>Đã có phiên khác lưu quán hoặc phiên đăng nhập đã hết hạn. Tự động lưu đã dừng để tránh ghi đè.</p><button onclick="location.reload()">Tải lại quán từ máy chủ</button> '+exitLink)
+ accountDialog(copyName(account.name),'<p id="cloudState"></p><div class="codebox"><div>Mã quán của bạn<b>'+account.id+'</b></div><button onclick="copyCode()">Sao chép</button></div><form onsubmit="event.preventDefault();relation(\'request\',this.elements.code.value)"><input name="code" required maxlength="24" placeholder="Mã quán muốn kết bạn" aria-label="Mã quán muốn kết bạn" autocomplete="off"><button>Gửi lời mời</button></form><div class="listhead">Bạn bè và lời mời<button class="quiet" onclick="feedback(String());listFriends()">Làm mới</button></div><div id="peers">Đang tải…</div><div class="socialfoot"><button onclick="saveNow()">Lưu ngay</button>'+exitLink+'</div>')
+ cloudState();listFriends()
+}
+function cloudState(){
+ if($('cloudState'))$('cloudState').textContent=offline?'Chưa đồng bộ, đang thử lại…':'Đã lưu online · '+momentVN(account.savedAt)
+}
+async function saveNow(){const ok=await sync();cloudState();feedback(ok?'Đã đồng bộ quán.':'Chưa đồng bộ được quán.')}
+async function copyCode(){try{await navigator.clipboard.writeText(account.id);feedback('Đã sao chép mã quán')}catch{prompt('Mã quán của bạn',account.id)}}
+async function listFriends(){
+ const box=$('peers')
+ try{
+ const peers=await api('friends')
+ box.replaceChildren()
+ if(!peers.length)box.textContent='Chia sẻ mã quán để mời người bạn đầu tiên.'
+ for(const peer of peers){
+ const row=document.createElement('div');row.className='peer'
+ const text=document.createElement('div'),name=document.createElement('strong')
+ name.textContent=peer.name
+ text.append(name,document.createTextNode(({friend:'Bạn bè',received:'Mời bạn',sent:'Đã gửi'})[peer.state]+' · Cấp '+peer.lvl))
+ const key=document.createElement('small');key.textContent=peer.id;text.append(key)
+ row.append(text)
+ function add(label,action,quiet=false){const btn=document.createElement('button');btn.textContent=label;btn.className=quiet?'quiet':'';btn.onclick=()=>relation(action,peer.id);row.append(btn)}
+ if(peer.state==='friend')add('Ghé quán','visit')
+ if(peer.state==='received')add('Đồng ý','accept')
+ add(({friend:'Hủy bạn',received:'Từ chối',sent:'Thu hồi'})[peer.state],'remove',true)
+ box.append(row)
+ }
+ }catch(e){box.textContent='Chưa tải được bạn bè.';failure(e)}
+}
+async function relation(action,other){
+ other=other.replace(/[\s-]/g,'').toUpperCase()
+ if(action==='remove'&&!confirm('Gỡ kết nối hoặc lời mời này?'))return
+ try{
+ if(action==='visit'){
+ if(writing)await writing
+ if(!await sync())return feedback('Cần lưu quán của bạn trước khi ghé thăm.')
+ location.assign('/?visit='+encodeURIComponent(other));return
+ }
+ await api(action,{other});if(action==='request')document.querySelector('.account form')?.reset()
+ feedback(({request:'Đã gửi lời mời!',accept:'Đã kết bạn!',remove:'Đã gỡ kết nối.'})[action]);listFriends()
+ }catch(e){failure(e)}
+}
+async function connect(){
+ try{
+ if(location.protocol==='file:')return
+ account=await api('me')
+ if(account.game){
+ let game=account.game
+ lastSaved=JSON.stringify(game)
+ try{const pending=JSON.parse(localStorage.getItem(localCopy()))
+ if(pending?.revision===account.revision)game=JSON.parse(pending.text)}catch{}
+ loadRestaurant(game)
+ const other=params.get('visit')
+ if(other){
+ const v=await api('visit',{other})
+ visiting=true;document.body.classList.add('tour');resize()
+ $('tourTitle').textContent=v.name+' · Cấp '+v.game.lvl
+ $('tourTime').textContent='Chỉ xem · Bản lưu '+momentVN(v.savedAt)
+ loadRestaurant({...structuredClone(starter),...v.game})
+ }
+ }
+ }catch(e){
+ if(params.has('visit')){location.replace('/?account=1');return}
+ offline=e.status!==401
+ }finally{
+ loading=false;document.body.classList.remove('connecting');profileLabel()
+ if(params.has('account')||account&&!account.revision){history.replaceState(null,'','/');socialPanel()}
+ }
+}
+setInterval(()=>{if(!editing&&!document.hidden)sync().then(cloudState)},15000)
+function flushGame(){persist();if(!editing)sync(true)}
+addEventListener('pagehide',flushGame)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)flushGame()})
+addEventListener('online',()=>{if(account)sync()})
+connect()
+
+
 icons();hud();resize();
 if(W<640&&H>W*1.5)setZoom(Math.max(1,Math.min(1.22,(H-trayHeight-56)*975/(650*W))))
-if(!D.sold)say('Phục vụ 5 khách rồi bấm cúp để nhận 100 xu')
-let last=performance.now();function frame(now){let dt=Math.min(.065,(now-last)/1000);last=now;if(!paused&&!editing&&$('shade').hidden)update(dt*rate);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
-onpagehide=persist;
-if(!D.sold)setTimeout(()=>{if($('shade').hidden&&!editing)say('Chạm bong bóng món ăn để giúp đầu bếp!')},1800);
+if(!D.sold&&!params.has('visit'))say('Phục vụ 5 khách rồi bấm cúp để nhận 100 xu')
+let last=performance.now();function frame(now){let dt=Math.min(.065,(now-last)/1000);last=now;if(!loading&&!conflict&&!paused&&!editing&&$('shade').hidden)update(dt*rate);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+
+if(!D.sold&&!params.has('visit'))setTimeout(()=>{if($('shade').hidden&&!editing)say('Chạm bong bóng món ăn để giúp đầu bếp!')},1800);
 </script></html>

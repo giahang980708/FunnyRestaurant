@@ -15,3 +15,11 @@ Nếu kiểm tra hoặc tải lên thất bại trước khi chuyển phiên b�
 ## Vận hành
 
 Dịch vụ nhận bản phát hành chạy trên Sites Worker, dùng R2 và chỉ kích hoạt gói sau khi ghi đủ tệp. Mã dịch vụ nằm trong kho Sites riêng. Giữ nguyên tên repo, nhánh và đường dẫn workflow vì chúng được dùng để kiểm tra danh tính. Đừng triển khai lại cấu hình tĩnh cũ của Sites lên cùng địa chỉ vì thao tác đó sẽ thay thế dịch vụ nhận bản phát hành. Chỉ cấp quyền ghi main cho người được tin tưởng. Các bản đã tải lên được giữ trong R2 cho đến khi dọn dẹp.
+
+## Tài khoản và bạn bè từ v0.14
+
+Đăng nhập bằng ChatGPT trên trang game rồi đặt tên quán. Chọn dùng quán trên máy hoặc tạo mới. Bản chơi khách được giữ riêng. Khi đang chơi, game tự đồng bộ thay đổi mỗi 15 giây. Bấm **Bạn bè → Lưu ngay** trước khi đổi máy. Nếu có xung đột, tải lại để dùng bản trên máy chủ.
+
+Chia sẻ mã trong **Bạn bè**. Người kia nhập mã và gửi lời mời. Bấm **Làm mới → Đồng ý** để cả hai có thể ghé xem bản lưu gần nhất. Khách không thể sửa quán hoặc xem số xu.
+
+GitHub Actions kiểm tra bằng `node tests/social.mjs` và chỉ phát hành nội dung `dist/`. Phần API trong `server/social.mjs` phản ánh logic của Worker trên Sites. Khi thay đổi API, cần cập nhật và triển khai Worker riêng, giữ nguyên xử lý OIDC, kho BUCKET và định tuyến tệp. Chỉ dùng thông tin xác thực do cổng Sites cung cấp. Khi mở file HTML cục bộ chỉ có chế độ chơi khách.

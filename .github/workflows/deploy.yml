@@ -17,6 +17,7 @@ jobs:
         with:
           persist-credentials: false
       - run: node scripts/release.mjs
+      - run: node tests/social.mjs
       - name: Check rendered game
         run: |
           google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=1500 --dump-dom "file://$PWD/dist/index.html" > "$RUNNER_TEMP/game.html"
