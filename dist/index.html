@@ -241,8 +241,8 @@ function guestFace(i,away,eating,sip,skin,shirt){
  oval(x-.8,4,1.2,1.35,white);oval(x+.8,7,.8,.7,'#e8b584')
  }
  }
- c.beginPath();c.moveTo(4.5,11);c.quadraticCurveTo(7,14.7,10,11);paint(eating?'#e98687':null,'#913e43',1.45)
- if(i===3||i===9){for(let x of [0,14])oval(x,5,6.2,5.9,null,'#73413d',1.45);line(6,5,8,5,base,1.5)}
+ c.beginPath();c.moveTo(5,12);c.quadraticCurveTo(7,15,9.5,12);paint(eating?'#e98687':null,'#913e43',1.45)
+ if(i===3||i===9){for(let x of [0,14])oval(x,4.7,6,5.4,null,'#73413d',1.15);line(6,5,8,5,base,1.5)}
  c.beginPath();c.moveTo(-18,3);c.bezierCurveTo(-24,-23,10,-30,21,-7)
  c.quadraticCurveTo(20,-1,12,-7);c.quadraticCurveTo(6,0,0,-3);c.quadraticCurveTo(-10,3,-10,9);paint(hair)
  }else{oval(-1,-2,22,21,hair);oval(18,8,4,4,skin)}
