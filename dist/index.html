@@ -1,4 +1,4 @@
-<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.13 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.13.1 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
 <style>
 *{box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow:hidden;color:#59372b;background:#acdb76;font: bold 15px "Trebuchet MS",Arial,sans-serif}
@@ -87,7 +87,7 @@ footer{bottom:0;left:0;right:0;gap:0;flex-direction:column-reverse}
 :is(#team,#recipes) button:nth-child(2){--tint:#f8e9c1;--rim:#d5ad70;--shade:#fff8e7}
 :is(#team,#recipes) button:nth-child(3){--tint:#c0e8f3;--rim:#719fb8;--shade:#e6f7ff}
 :is(#team,#recipes) .title{inset:4% 1% auto 21%;display:grid;justify-items:center;border:none;gap:1px;font:900 clamp(14px,2.6vh,22px) Verdana,sans-serif;color:#225576}
-:is(#team,#recipes) .title small{display:block;font:600 clamp(10px,1.8vh,14px) Arial,sans-serif;padding:0;margin:0;background:transparent;color:#42576a}
+:is(#team,#recipes) .title small{display:block;font:600 clamp(12px,1.8vh,14px) Arial,sans-serif;padding:0;margin:0;background:transparent;color:#42576a}
 :is(#team,#recipes) .badge{box-sizing:border-box;position:absolute;z-index:1;top:-8%;left:-4%;width:28%;max-width:9vh;aspect-ratio:1;display:grid;place-items:center;background:linear-gradient(#fefefe,#dadce2);border:2px solid #606476;border-radius:10px;transform:rotate(-6deg);box-shadow:0 3px 0 #59657772,inset 0 0 0 2px white}
 .badge:before{position:absolute;content:"";width:40%;height:11%;border:1px solid #65707b;border-radius:4px;background:linear-gradient(#b2bdca,#edf1f7);top:-8%}
 :is(#team,#recipes) .badge canvas{width:88%;height:auto}
@@ -95,9 +95,9 @@ footer{bottom:0;left:0;right:0;gap:0;flex-direction:column-reverse}
 :is(#team,#recipes) .portrait canvas{width:66%;height:119%;right:-8%;bottom:-13%;object-fit:contain;filter:drop-shadow(0 1px 1px #47573435)}
 :is(#team,#recipes) .power{width:48%;bottom:4%;left:4%;gap:1px}
 :is(#team,#recipes) .power canvas{display:block;width:clamp(32px,6.2vh,60px);margin:0}
-:is(#team,#recipes) .power small{font:900 clamp(14px,3.15vh,28px) Arial;color:white;-webkit-text-stroke:3px #2e3f49;paint-order:stroke fill;text-shadow:0 2px 2px #30445580;line-height:1.13}
+:is(#team,#recipes) .power small{font:900 clamp(14px,3.15vh,28px) Arial;color:#203548;-webkit-text-stroke:0;text-shadow:none;font-variant-numeric:tabular-nums;line-height:1.13}
 :is(#team,#recipes) .power meterx{height:7px;width:78%;border-color:#416374}
-.arrow{position:absolute;z-index:2;width:clamp(32px,5vw,54px);aspect-ratio:1;top:50%;translate:0 -50%;padding:0;border-radius:50%;background:linear-gradient(#94edff,#33a4d3);border:2px solid #486477;box-shadow:inset 0 3px #ffffff8a,0 3px 1px #42454e66;display:grid;place-items:center}
+.arrow{position:absolute;z-index:2;width:clamp(32px,5vw,54px);aspect-ratio:1;top:50%;translate:0 -50%;padding:0;border-radius:50%;background:#285775;border:2px solid #183b51;box-shadow:inset 0 3px #ffffff8a,0 3px 1px #42454e66;display:grid;place-items:center}
 .arrow:before{content:"";display:block;width:45%;height:56%;background:white;clip-path:polygon(0 50%,90% 0,90% 100%)}
 #prev{left:.45%}#next{right:.45%}#next:before{transform:rotate(180deg)}
 #dock{justify-content:space-between;width:min(83%,1020px);gap:0;margin-bottom:-6px}
@@ -116,10 +116,10 @@ footer{bottom:0;left:0;right:0;gap:0;flex-direction:column-reverse}
 :is(#team,#recipes):before{inset:7px 8px}
 :is(#team,#recipes) button:nth-child(n){border-width:1.5px}
 :is(#team,#recipes) .title{font-size:12px;left:14%;top:6%}
-:is(#team,#recipes) .title small{font-size:10px}
+:is(#team,#recipes) .title small{font-size:12px}
 :is(#team,#recipes) .badge{width:27%;left:-3%;border-width:1px;border-radius:5px}
 :is(#team,#recipes) .power{width:59%;bottom:7%;left:0}
-:is(#team,#recipes) .power small{font-size:clamp(11px,3.15vw,15px);-webkit-text-stroke-width:2px}
+:is(#team,#recipes) .power small{font-size:clamp(12px,3.15vw,15px)}
 :is(#team,#recipes) .power canvas{width:25px}
 :is(#team,#recipes) .portrait{left:3%;right:3%;bottom:12%;height:54%;border-width:2px}
 :is(#team,#recipes) .portrait canvas{height:106%;width:70%;right:-10%;bottom:2%}
@@ -129,7 +129,7 @@ footer{bottom:0;left:0;right:0;gap:0;flex-direction:column-reverse}
 :is(#team,#recipes) .dish .title{inset:15% 0 auto;font-size:11px}
 #dock button:first-child .tip{left:0}#dock button:last-child .tip{right:0}
 }
-@media(max-height:490px){:root{--tray:126px;--tool:39px}:is(#team,#recipes){padding-top:8px;padding-bottom:6px}:is(#team,#recipes) .title{font-size:13px}:is(#team,#recipes) .power canvas{width:26px}:is(#team,#recipes) .title small{font-size:10px}#zoom{bottom:114px}#toast{bottom:134px}}
+@media(max-height:490px){:root{--tray:126px;--tool:39px}:is(#team,#recipes){padding-top:8px;padding-bottom:6px}:is(#team,#recipes) .title{font-size:13px}:is(#team,#recipes) .power canvas{width:26px}:is(#team,#recipes) .title small{font-size:12px}#zoom{bottom:114px}#toast{bottom:134px}}
 :is(#team,#recipes){display:flex;align-items:center;justify-content:center}:is(#team,#recipes) button{flex:1;min-width:0;position:relative;padding:0}#recipes[hidden],#team[hidden]{display:none!important}</style>
 <style>:is(#team,#recipes) :is(.portrait,.title,.power){position:absolute}:is(#team,#recipes) .portrait canvas{position:absolute;object-fit:contain}:is(#team,#recipes) .power{display:grid;justify-items:center}:is(#team,#recipes) .title small{display:block}:is(#team,#recipes) .portrait{display:block}</style><style>
 @media(min-width:641px) and (min-height:491px){
@@ -153,9 +153,9 @@ footer{bottom:0;left:0;right:0;gap:0;flex-direction:column-reverse}
 #hud7 svg{width:clamp(39px,5.6vw,60px);height:auto;filter:drop-shadow(0 2px 1px #33414d55);-webkit-text-stroke:0}
 #hud7 .rank{position:relative;display:flex;align-items:center;gap:0}
 #hud7 .rank svg{z-index:1;margin-right:-6px}
-#xpTrack{position:relative;display:grid;place-items:center;width:clamp(130px,22vw,320px);height:clamp(14px,1.95vw,21px);border-radius:12px;background:#36404b;box-shadow:inset 0 3px 2px #111b25,0 1px 0 #fff9;border:2px solid #27323f}
-#exp{position:absolute;inset:0 auto 0 0;transition:width .25s;border-radius:9px;background:linear-gradient(#fff9be,#ffcb4a 55%,#e58e26)}
-#level{position:relative;line-height:1;font-size:.9em;white-space:nowrap}
+#xpTrack{position:relative;display:grid;place-items:center;width:clamp(130px,22vw,320px);padding:4px 7px;min-height:26px;border-radius:18px;background:#36404b;box-shadow:inset 0 3px 2px #111b25,0 1px 0 #fff9;border:2px solid #27323f}
+#exp{position:absolute;inset:2px auto 2px 2px;max-width:calc(100% - 4px);transition:width .25s;border-radius:13px;background:#237558}
+#level{position:relative;line-height:1.15;font-size:clamp(12px,1.65vw,17px);white-space:nowrap;text-shadow:none;-webkit-text-stroke:0;color:white}
 #num{margin-left:7px;font-size:1.26em;color:#ffef92}
 #hud7 #approval{margin-left:3vw}
 #approval svg{max-width:40px}
@@ -172,9 +172,20 @@ footer{bottom:0;left:0;right:0;gap:0;flex-direction:column-reverse}
 #zoomRange::-webkit-slider-thumb{appearance:none;-webkit-appearance:none;margin-left:-10px;width:23px;height:13px;border:2px solid #244861;border-radius:4px;background:linear-gradient(#f6ffff,#54c3e4 45%,#2b92bf 55%,#96e6f8);box-shadow:0 1px 2px #26364566}
 #zoomRange::-moz-range-track{width:5px;background:#246782;border:1px solid #264354}
 #zoomRange::-moz-range-thumb{width:20px;height:11px;background:#66cbea;border:2px solid #244861;border-radius:4px}
-#zoom #resetZoom{aspect-ratio:auto;margin-top:5px;width:auto;height:auto;min-height:22px;font-size:11px;border-radius:6px;padding:2px 4px}
+#controls #speed,#zoom #resetZoom{background:#285775;color:#fff;text-shadow:none;box-shadow:inset 0 1px #ffffff40,0 2px #183b51}
+#controls #speed[aria-pressed=true]{background:#ffdb80;color:#432b16;border-color:#69411d;box-shadow:0 2px #69411d}
+#zoom #resetZoom{aspect-ratio:auto;margin-top:5px;width:auto;height:auto;min-height:28px;font-size:12px;border-radius:6px;padding:3px 5px}
+#controls button:focus-visible,#zoom button:focus-visible,.arrow:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 5px #183b51}
+@media(max-width:640px){
+ #team .title{top:4%;left:18%;gap:0}
+ #team .title small{line-height:15px;white-space:nowrap}
+ #team .power{width:62%;bottom:5%}
+ #team .power small{letter-spacing:-.3px}
+ #team .portrait{height:51%}
+ .arrow{min-width:24px}
+}
 @media(max-width:600px){:root{--btn:32px}#hud7{left:42px;right:4px;gap:2vw}#hud7 button{font-size:14px;gap:2px;-webkit-text-stroke-width:2.5px}#hud7 svg{width:30px}#hud7 #approval{margin:0}#xpTrack{width:25vw}#num{margin-left:4px}#controls{gap:5px}#zoom{right:3px;bottom:calc(var(--tray) + 50px)}}
-@media(max-height:490px){:root{--btn:26px}#zoom{bottom:100px}#zoomRange{height:60px}#hud7 svg{width:32px}#hud7 button{font-size:15px}#controls{gap:3px}}
+@media(max-height:490px){#team .title small{font-size:15px;line-height:16px}#team .title{top:2%;gap:0}#team .power small{font-size:15px}:root{--btn:26px}#zoom{bottom:100px}#zoomRange{height:60px}#hud7 svg{width:32px}#hud7 button{font-size:15px}#controls{gap:3px}}
 </style>
 <header id=hud7>
 <button title="Số xu · Mở sổ quán" onclick="report()">
