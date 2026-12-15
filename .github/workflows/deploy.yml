@@ -1,0 +1,38 @@
+name: Publish Bếp Mơ
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: funnyrestaurant-production
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/release.mjs
+      - name: Check rendered game
+        run: |
+          google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=1500 --dump-dom "file://$PWD/dist/index.html" > "$RUNNER_TEMP/game.html"
+          grep -q 'id="p0"' "$RUNNER_TEMP/game.html"
+          grep -q 'id="p2"' "$RUNNER_TEMP/game.html"
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.repository == 'giahang980708/FunnyRestaurant'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node scripts/release.mjs --publish
+
