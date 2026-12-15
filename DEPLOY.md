@@ -1,0 +1,17 @@
+# Phát hành Bếp Mơ
+
+[Chơi game](https://bep-mo-quan-nho.kh-ng-gian-l-1925.chatgpt.site) · [GitHub Actions](https://github.com/giahang980708/FunnyRestaurant/actions/workflows/deploy.yml) · [Commit đang chạy](https://bep-mo-quan-nho.kh-ng-gian-l-1925.chatgpt.site/__version)
+
+Mỗi lần đẩy lên `main`, GitHub Actions kiểm tra `dist/`, mở game bằng Chrome và kiểm tra bảng nhân viên. Khi bước này thành công, job deploy dùng GitHub OIDC để gửi tệp đến dịch vụ phát hành của Bếp Mơ trên Sites. Không cần lưu khóa ở GitHub. Khi nhiều lần đẩy diễn ra liên tiếp, Actions có thể gộp hàng chờ và ưu tiên bản mới nhất.
+
+## Cách cập nhật
+
+1. Chỉnh game trong `dist/`. Chạy `node scripts/release.mjs` với Node.js 22 trở lên để kiểm tra gói. Giới hạn hiện tại là 100 tệp và dưới 24 MB sau khi đóng gói JSON.
+2. Đẩy thay đổi lên `main` hoặc gộp pull request. Theo dõi hai job check và deploy.
+3. So sánh mã tại `/__version` với commit trên GitHub. Workflow kiểm tra cả nội dung HTML gốc và mã phiên bản trong phản hồi. Hạ tầng có thể nối dữ liệu sau phần HTML.
+
+Nếu kiểm tra hoặc tải lên thất bại trước khi chuyển phiên bản, bản cũ vẫn chạy. Nếu bước xác minh cuối báo lỗi, kiểm tra `/__version` vì bản mới có thể đã được kích hoạt. Có thể chạy lại bằng Run workflow trên main. Để khôi phục game, tạo commit mới khôi phục thư mục dist từ bản tốt rồi đẩy lên main.
+
+## Vận hành
+
+Dịch vụ nhận bản phát hành chạy trên Sites Worker, dùng R2 và chỉ kích hoạt gói sau khi ghi đủ tệp. Mã dịch vụ nằm trong kho Sites riêng. Giữ nguyên tên repo, nhánh và đường dẫn workflow vì chúng được dùng để kiểm tra danh tính. Đừng triển khai lại cấu hình tĩnh cũ của Sites lên cùng địa chỉ vì thao tác đó sẽ thay thế dịch vụ nhận bản phát hành. Chỉ cấp quyền ghi main cho người được tin tưởng. Các bản đã tải lên được giữ trong R2 cho đến khi dọn dẹp.

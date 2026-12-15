@@ -39,7 +39,12 @@ if(process.argv.includes('--publish')){
    const data=Buffer.from(await live.arrayBuffer())
    const rev=live.headers.get('x-game-revision')
    console.log('Live check',live.status,rev,bytes.length,data.length,hash(bytes),hash(data))
-   if(live.ok && data.equals(bytes) && (!rev || rev===sha)) break
+   // The hosting edge can append a variable trailer after the full source HTML.
+   // Require every original byte, in order from offset zero, plus the exact Git revision.
+   if(live.ok && rev===sha && data.subarray(0,bytes.length).equals(bytes)){
+     console.log('Verified full source, additional response bytes:',data.length-bytes.length)
+     break
+   }
    if(i===3){
      console.log('Content type',live.headers.get('content-type'),'First difference',bytes.findIndex((v,j)=>v!==data[j]),'Game found',data.includes('Bếp Mơ'))
      assert.fail('Live HTML differs')
