@@ -1,4 +1,4 @@
-<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.14 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.15 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
 <style>
 *{box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow:hidden;color:#59372b;background:#acdb76;font: bold 15px "Trebuchet MS",Arial,sans-serif}
@@ -275,7 +275,7 @@ footer{bottom:0;left:0;right:0;gap:0;flex-direction:column-reverse}
 <button id=resetZoom onclick="dx=dy=0;setZoom(1)" title="Đưa quán về giữa" aria-label="Đặt lại góc nhìn">100%</button>
 </div>
 <footer id=foot><div id=strip><button class=arrow id=prev onclick="switchBoard()" aria-label="Xem món ăn"></button><div id=team></div><div id=recipes hidden></div><button class=arrow id=next onclick="switchBoard()" aria-label="Xem món ăn"></button></div><div id=dock><button onclick="menu()" aria-label="Thực đơn"><canvas data-icon="book"></canvas><span class=tip id="bookTip">Thực đơn</span></button><button onclick="roster()" aria-label="Nhân viên"><canvas data-icon="uniform"></canvas><span class=tip id="uniformTip">Nhân viên</span></button><button onclick="build(0)" aria-label="Di chuyển đồ"><canvas data-icon="hammer"></canvas><span class=tip id="hammerTip">Di chuyển đồ</span></button><button onclick="mission()" aria-label="Nhiệm vụ"><canvas data-icon="cup"></canvas><span class=tip id="goal">Nhiệm vụ</span></button><button onclick="report()" aria-label="Sổ quán"><canvas data-icon="report"></canvas><span class=tip id="reportTip">Sổ quán</span></button><button onclick="shop()" aria-label="Bày trí"><canvas data-icon="shop"></canvas><span class=tip id="shopTip">Bày trí</span></button></div></footer>
-<div class=bar id=edit hidden></div><div id=shade hidden onclick="if(event.target===this)closeBox()"><article id=panel></article></div><div id=toast hidden></div>
+<div class=bar id=edit hidden aria-live="polite"></div><div id=shade hidden onclick="if(event.target===this)closeBox()"><article id=panel></article></div><div id=toast role=status hidden></div>
 <script>
 const $=id=>document.getElementById(id),screenC=$('scene'),ctx=screenC.getContext('2d'),rnd=Math.random,pi=Math.PI,sin=Math.sin,cos=Math.cos;
 let c=ctx,W,H,S,ox,oy,z=1,dx=0,dy=0,t=0,rate=1,paused=false,editing=false,tool='',sel=null,hover=null,notes=[],msg,ac,on=true;
@@ -739,7 +739,7 @@ if(courtyard)data.items=[
  ['plant',9,3],['trophy',9,6],['palm',10,2],['plant',10,7],['palm',2,2],['plant',2,6]
 ];
 if(terrace){
- const changes={'6,3':[3,3],'6,6':[6,7],'6,9':[4,9],'8,9':[6,2],'7,9':[10,6],'9,6':[9,7],'4,9':[9,6],'5,9':[8,9]}
+ const changes={'6,3':[3,3],'6,6':[6,7],'6,9':[4,9],'8,9':[6,0],'7,9':[10,6],'9,6':[9,7],'4,9':[9,6],'5,9':[8,9]}
  data.items=data.items.map(([k,x,y])=>[k,...(changes[[x,y]]||[x,y])])
 }
 function seatDir(o){
@@ -753,17 +753,34 @@ function serving(o){return courtyard?position(o,-1):[o.x-1,o.y]}
 function occupies(o,x,y){if(o.x===x&&o.y===y)return true;if(o.k!=='table')return false;let [a,b]=position(o,1);return a===x&&b===y}
 function bubble(o){let [a,b]=seatDir(o);return [34*(a-b),a+b>0?-99:-143]}
 const starter=structuredClone(data)
+// Only move the plant for the untouched 0.14 floor. Preserve customized layouts.
+function upgradeFloor(game){
+ if(!terrace||game.shift||game.items.length!==starter.items.length)return game
+ const legacy=starter.items.map(([k,x,y])=>[k,x,x===6&&y===0?2:y])
+ if(JSON.stringify(game.items)===JSON.stringify(legacy))game.items=structuredClone(starter.items)
+ return game
+}
 try{
  const saved=JSON.parse(localStorage.getItem(saveSlot))
  const earlier=terrace&&!saved&&JSON.parse(localStorage.getItem('bepMoCourtyard5'))
- if(saved)data=saved
+ if(saved)data=upgradeFloor(saved)
  else if(earlier)data={...earlier,items:data.items}
 }catch{}
 let D=data,items=D.items.map(([k,x,y])=>({k,x,y})),tables=()=>items.filter(o=>o.k==='table'),gates=[11,5],workers=[{x:2,y:4,i:1},{x:3,y:7,i:2}],visitors=[],queue=[],timer=0,spawn=0,clock=0;
 function blocked(x,y){return x<0||y<0||x>=12||y>=10||(x===1&&y>=2&&y<=4)||items.some(o=>occupies(o,x,y))}
 function path(a,b,x,y){let q=[[a,b,[]]],seen=new Set;for(let [u,v,r] of q){if(u===x&&v===y)return r;let key=u*100+v;if(seen.has(key))continue;seen.add(key);for(let [i,j] of [[u+1,v],[u-1,v],[u,v-1],[u,v+1]])if(!blocked(i,j))q.push([i,j,r.concat([[i,j]])])}return null}
 function go(o,x,y){o.route=path(Math.round(o.x),Math.round(o.y),x,y)||[]}
-function move(o,dt,s){o.stride=(o.stride||0)+dt*s*4.3;let a=o.route?.[0];if(!a)return true;let x=a[0]-o.x,y=a[1]-o.y,d=Math.hypot(x,y);o.face=x-y>0?1:-1;if(d<=dt*s){o.x=a[0];o.y=a[1];o.route.shift()}else{o.x+=x*dt*s/d;o.y+=y*dt*s/d}return false}
+function move(o,dt,s){
+ let distance=dt*s
+ while(o.route?.length){
+  const [tx,ty]=o.route[0],x=tx-o.x,y=ty-o.y,d=Math.hypot(x,y)
+  o.face=x-y>0?1:-1
+  o.stride=(o.stride||0)+Math.min(d,distance)*4.3
+  if(d>distance){o.x+=x*distance/d;o.y+=y*distance/d;return false}
+  o.x=tx;o.y=ty;o.route.shift();distance-=d
+ }
+ return true
+}
 function order(o){o.phase='wait';o.wait=0;o.cook=0;o.ready=false;o.busy=false;o.d=+Object.keys(dishes).filter(i=>D.active[i]).sort(()=>rnd()-.5)[0];queue.push(o)}
 function distract(g,start=false){
  for(const a of items){
@@ -791,11 +808,63 @@ if(courtyard){
  }})
 }
 }
-seedRoom()
+// Versioned shift state uses item indices instead of duplicating live object references.
+function snapshot(){
+ const encode=({o,game,x,y,i,route,face,carry,pick,arriving,leaving,play})=>
+  [x,y,i,items.indexOf(o),items.indexOf(game),route||[],face||1,!!carry,!!pick,!!arriving,!!leaving,play||0]
+ const shift={
+  version:1,spawn,
+  tables:tables().map(o=>[o.phase||'',o.g||0,o.d||0,o.wait||0,o.cook||0,!!o.ready,!!o.warn,o.left||0]),
+  queue:queue.map(o=>items.indexOf(o)),
+  workers:workers.map(encode),visitors:visitors.map(encode)
+ }
+ return JSON.stringify({...D,items:items.map(o=>[o.k,o.x,o.y]),shift})
+}
+function restoreShift(){
+ const state=D.shift
+ delete D.shift
+ if(!state||state.version!==1)return seedRoom()
+ const list=tables()
+ try{
+  const requireState=ok=>{if(!ok)throw Error('Ca làm việc không hợp lệ')}
+  const validPoint=([x,y])=>Number.isFinite(x)&&Number.isFinite(y)&&x>=0&&x<=13&&y>=-4&&y<=9
+  requireState(state.tables.length===list.length&&state.workers.length===2&&Number.isFinite(state.spawn))
+  const decoded=state.tables.map(([phase,g,d,wait,cook,ready,warn,left])=>{
+   requireState(['','wait','eat','dirty','in'].includes(phase)&&Number.isInteger(d)&&d>=0&&d<3&&
+    [g,wait,cook,left].every(Number.isFinite))
+   return {phase,g,d,wait,cook,ready,warn,left,busy:false}
+  })
+  const decode=([x,y,i,oi,gi,route,face,carry,pick,arriving,leaving,play],worker)=>{
+   const o=items[oi],game=items[gi]
+   requireState(validPoint([x,y])&&Number.isInteger(i)&&i>=0&&i<12&&Array.isArray(route)&&route.every(validPoint))
+   requireState((oi===-1||o?.k==='table')&&(gi===-1||game?.k==='arcade')&&(!carry||worker&&o))
+   return {x,y,i,o,game,route,face,carry,pick,arriving,leaving,play}
+  }
+  const team=state.workers.map(row=>decode(row,true))
+  const people=state.visitors.map(row=>decode(row,false))
+  const pending=state.queue.map(i=>items[i])
+  const assigned=team.map(w=>w.o).filter(Boolean)
+  requireState(team.every((w,j)=>w.i===j+1)&&pending.every(o=>o?.k==='table')&&
+   new Set(pending).size===pending.length&&new Set(assigned).size===assigned.length)
+  list.forEach((o,i)=>{
+   const row=decoded[i]
+   requireState((row.phase==='wait'&&!row.ready)===pending.includes(o))
+   requireState(people.filter(p=>p.o===o).length===(row.phase==='in'?1:0))
+   const w=team.find(v=>v.o===o)
+   if(w)requireState(w.carry||w.pick?row.phase==='wait'&&row.ready:row.phase==='dirty')
+  })
+  list.forEach((o,i)=>Object.assign(o,decoded[i]))
+  for(const o of assigned)o.busy=true
+  workers=team;visitors=people;queue=pending;spawn=state.spawn
+ }catch{
+  seedRoom()
+ }
+}
+restoreShift()
 function pop(o,s){let [x,y]=P(o.x,o.y);notes.push({x,y:y-88,s,life:1.6})}
 function gain(o){if(visiting)return;let amount=12+o.d*2+4*D.lv[o.d]+items.filter(v=>v.k==='arcade').length;D.cash+=amount;D.sold++;D.rep=Math.min(100,D.rep+1);D.xp+=5+D.lv[o.d];pop(o,'+'+amount+' xu');ping(860);if(D.xp>=40*D.lvl){D.xp-=40*D.lvl;D.lvl++;D.cash+=90;say('Lên cấp '+D.lvl+'! Nhận 90 xu')}}
 function update(dt){t+=dt;clock+=dt;spawn-=dt;if(spawn<=0){let a=tables().find(o=>!o.phase);if(a)visit(a);spawn=.75}
-D.energy=D.energy.map(e=>Math.max(0,e-dt*.26));let mult=i=>.5+D.energy[i]/150;
+updateEnergy(dt);let mult=i=>.5+D.energy[i]/150;
 for(let g of visitors)if(move(g,dt,g.arriving||g.leaving?3.3:2.55)){
  if(g.game){
  g.face=-1
@@ -823,7 +892,7 @@ ox=W*(W<640?.5:.448)-46*S+dx;oy=(high+H-low)/2-152*S+dy;
 landscape();at(ox,oy,S);let objs=items.slice();
 for(let o of tables()){let [x,y]=position(o,1);objs.push({x,y,k:'seat',owner:o})}for(let y=2;y<=4;y++)objs.push({x:1,y,k:'stove'});
 objs.push({x:0,y:3+(queue.length?.56*sin(t*2):0),i:0},...workers,...visitors);
-if(editing){for(let x=0;x<12;x++)for(let y=0;y<10;y++)if(!blocked(x,y)){place(x,y);poly([-45,0,0,-22,45,0,0,22],'#72ce8455','#fafed0');back()}}
+if(editing)drawGrid()
 for(let o of objs)if(o.k&&o.k!=='seat'){place(o.x,o.y);let d=o.k==='arcade'||o.k==='palm'?32:16;poly([-41,1,0,-19,43,1,43+d,12,d,32,0,21],'#382d412e');oval(6,4,38,17,'#372b3720');back()}
 for(let o of objs.sort((a,b)=>a.x+a.y-b.x-b.y)){place(o.x,o.y);if(o.arriving||o.leaving){c.globalAlpha=Math.max(0,Math.min(1,(o.y+4)*.55));c.translate(o.arriving?-7:7,0)}if(sel===o)oval(0,0,43,21,yellow);if(o.k==='seat')guestSeat(o.owner);else if(o.k==='cake'||o.k==='juice')buffet(o.k);else if(o.k==='palm')palm();else if(o.k==='drinks')drinks();else if(o.k==='trophy')trophy();else if(o.k==='table')table(o);else if(o.k==='jukebox')jukebox();else if(o.k==='arcade')arcade(o);else if(o.k==='plant'){if(o.y===9){hedge()
  if(o.x===4||o.x===8){c.translate(11,5);c.scale(.86,.86)
@@ -835,7 +904,7 @@ for(let o of objs.sort((a,b)=>a.x+a.y-b.x-b.y)){place(o.x,o.y);if(o.arriving||o.
  }}else plant()}else if(o.k==='stove')stove(o.y);else{if(o.game&&!o.route.length){let f=Math.min(1,o.play*4,(4.5-o.play)*4);c.translate(-28*f,4*f)};c.scale(1.19,1.19);person(o.i,o.route?.length?sin(o.stride||0)*4.8:o.game?sin(9*t)*1.8:o.i===0?sin(t*6)*2:0,o.face||1,!o.i,false,o.route?.length&&o.route[0][0]+o.route[0][1]<o.x+o.y);if(o.carry){at(20*(o.face||1),-26,.92);oval(0,4,22,10,'#88512f');food(o.o.d)
  for(let j=0;j<2;j++){let u=(t*1.4+j*.5)%1;oval(9*j-5+2*sin(u*6),-10-u*18,2+u*2,4+u*3,'rgba(255,255,255,'+(.95-u*.9)+')')}back()}}back()}
 for(let o of tables())if(o.phase==='wait'&&!editing&&!o.ready){place(o.x,o.y);let [bx,by]=bubble(o);at(bx,by+2*sin(t*3),.72);box(-22,-16,44,32,12,white,o.ready?'#4aaf53':ink,2);poly([-5,15,0,21,5,15],white);at(0,1,.86);food(o.d);back();box(-16,10,32,4,2,'#d9c8ac');box(-16,10,Math.min(32,32*o.cook/3.8),4,2,'#70c943');back();back()}
-if(editing&&hover){place(...hover);poly([-45,0,0,-22,45,0,0,22],'#ffeb69aa',ink);back()}
+if(editing)drawPreview()
 for(let n of notes){label(n.s,n.x,n.y-35*(1.6-n.life),21,'#ffeb60',ink)}back()}
 function hud(){$('money').textContent=D.cash;$('rating').textContent=D.rep+'%';$('num').textContent=D.lvl;$('level').textContent=D.xp+' / '+40*D.lvl;$('num').setAttribute('aria-label','Cấp '+D.lvl);$('exp').style.width=100*D.xp/(40*D.lvl)+'%';staff.forEach((_,i)=>{icon($('m'+i));$('e'+i).style.width=D.energy[i]+'%';$('p'+i).textContent=D.energy[i].toFixed(1)+'%'});$('goal').textContent=D.sold>=D.goal*5?'Nhận quà!':'Nhiệm vụ'
 $('goal').parentElement.classList.toggle('notice',D.sold>=D.goal*5)
@@ -849,8 +918,33 @@ function switchBoard(){
  for(let id of ['prev','next'])$(id).setAttribute('aria-label',dishPage?'Xem nhân viên':'Xem món ăn')
  hud()
 }
+function giveMeal(i){
+ if(visiting||loading||conflict||D.energy[i]>=100)return false
+ if(!spend(25))return false
+ D.energy[i]=Math.min(100,D.energy[i]+50)
+ return true
+}
+function updateEnergy(dt){
+ const low=[]
+ for(let i=0;i<staff.length;i++){
+  const before=D.energy[i]
+  D.energy[i]=Math.max(0,before-dt*.26)
+  if(visiting)continue
+  if(D.autoFeed&&D.energy[i]<=50&&D.cash>=25)giveMeal(i)
+  if(before>30&&D.energy[i]<=30)low.push(staff[i])
+ }
+ if(low.length)say(low.join(', ')+' sắp hết năng lượng'+(D.autoFeed?' · Cần 25 xu mỗi bữa':' · Mở Nhân viên để cho ăn'))
+}
+function setAutoFeed(enabled){
+ if(visiting||conflict||loading)return
+ D.autoFeed=enabled
+ persist()
+}
+function mealOption(){
+ return '<label class="row"><input type="checkbox" '+(D.autoFeed?'checked':'')+' onchange="setAutoFeed(this.checked)">Tự cho cả đội ăn khi còn 50% năng lượng · 25 xu mỗi bữa</label>'
+}
 function roster(){
- show('Nhân viên',staff.map((n,i)=>'<div class=row><canvas data-icon="'+i+'"></canvas><div>'+n+' · '+(i?'Phục vụ':'Đầu bếp')+'<small>Năng lượng '+D.energy[i].toFixed(1)+'%</small></div><button onclick="feed('+i+')">Cho ăn</button></div>').join(''))
+ show('Nhân viên',staff.map((n,i)=>'<div class=row><canvas data-icon="'+i+'"></canvas><div>'+n+' · '+(i?'Phục vụ':'Đầu bếp')+'<small>Năng lượng '+D.energy[i].toFixed(1)+'%</small></div><button onclick="feed('+i+')">Cho ăn</button></div>').join('')+mealOption())
 }
 function report(){
  show('Sổ quán','<div class=row><canvas data-icon=report></canvas>Đã phục vụ '+D.sold+' lượt khách</div><div class=row><canvas data-icon=heart></canvas>Hài lòng '+D.rep+'%</div><div class=row><canvas data-icon=coin></canvas>Trong quỹ '+D.cash+' xu</div><div class=row><canvas data-icon=tray></canvas>'+tables().filter(o=>o.phase==='wait'||o.phase==='eat').length+' / '+tables().length+' bàn có khách</div><button class=green onclick="closeBox()">Về quán</button>')
@@ -873,8 +967,14 @@ function setZoom(value){
 }
 function show(title,body){$('toast').hidden=true;$('panel').innerHTML='<button onclick="closeBox()">✕</button><h2>'+title+'</h2>'+body;$('shade').hidden=false;icons()}
 function closeBox(){$('shade').hidden=true;hud();persist()}
-function spend(n){if(D.cash<n){say('Còn thiếu '+(n-D.cash)+' xu');return false}D.cash-=n;return true}
-function feed(i){show(staff[i]+' · '+(i?'Phục vụ':'Đầu bếp'),'<div class=row><canvas data-icon="'+i+'"></canvas>Năng lượng '+D.energy[i].toFixed(1)+'%</div><p>Năng lượng càng cao, làm việc càng nhanh. Một bữa ăn hồi 50% năng lượng.</p><button class=green onclick="if(spend(25)){D.energy['+i+']=Math.min(100,D.energy['+i+']+50);closeBox();say(\'Ngon quá!\')}">Cho ăn · 25 xu</button>')}
+function spend(n){if(conflict||visiting)return false;if(D.cash<n){say('Còn thiếu '+(n-D.cash)+' xu');return false}D.cash-=n;return true}
+function feed(i){
+ const e=D.energy[i]
+ show(staff[i]+' · '+(i?'Phục vụ':'Đầu bếp'),
+  '<div class=row><canvas data-icon="'+i+'"></canvas>Năng lượng '+e.toFixed(1)+'%</div>'+
+  '<p>Một bữa hồi tối đa 50 điểm năng lượng. Nhân viên khỏe sẽ làm việc nhanh hơn.</p>'+
+  '<button class=green '+(e>=100?'disabled':'')+' onclick="if(giveMeal('+i+'))closeBox()">'+(e>=100?'Đã đầy năng lượng':'Cho ăn · 25 xu')+'</button>'+mealOption())
+}
 function menu(){show('Thực đơn','<p>Chọn món bán hôm nay. Mỗi lần nâng cấp tăng 4 xu và 1 điểm kinh nghiệm mỗi phần.</p>'+dishes.map((n,i)=>'<div class=row><canvas data-icon=dish'+i+'></canvas><div><b>'+n+' · Cấp '+D.lv[i]+'</b><small>'+(12+i*2+4*D.lv[i]+items.filter(o=>o.k==='arcade').length)+' xu / phần</small><label><input type=checkbox '+(D.active[i]?'checked':'')+' onchange="toggleDish('+i+')"> Đang bán</label></div><button class=green onclick="upgrade('+i+')">Nâng cấp<small>'+D.lv[i]*65+' xu</small></button></div>').join(''))}
 function toggleDish(i){if(D.active[i]&&D.active.filter(Boolean).length===1)say('Cần bán ít nhất một món');else D.active[i]=!D.active[i];menu();persist()}
 function upgrade(i){if(spend(65*D.lv[i])){D.lv[i]++;hud();persist();menu()}}
@@ -886,25 +986,93 @@ async function invite(){
  await navigator.clipboard.writeText(url);say('Đã sao chép link chơi Bếp Mơ')
  }catch(e){if(e.name!=='AbortError')prompt('Sao chép link chơi Bếp Mơ',url)}
 }
-function help(){show('Bếp Mơ','<p>Quán tự phục vụ và thu tiền. Chạm bong bóng để nấu nhanh, chạm bàn có đĩa trống để dọn. Chạm nhân viên phía dưới để cho ăn. Dùng hai mũi tên để chuyển giữa nhân viên và món ăn.</p><p>Chọn biểu tượng cửa hàng để Bày trí, chọn bàn hoặc đồ trang trí rồi chạm ô mới. Chừa lối trước bàn cho nhân viên và sau ghế cho khách.</p><p>Kéo bản đồ để di chuyển. Kéo thanh bên phải để thu phóng, bấm số % để về giữa. Biểu tượng đĩa mềm bên trái lưu quán ngay. Tiến trình lưu trong trình duyệt.</p><button class=green onclick="closeBox()">Vào quán</button>')}
+function help(){show('Bếp Mơ','<p>Quán tự phục vụ và thu tiền. Chạm bong bóng để nấu nhanh, chạm bàn có đĩa trống để dọn. Chạm nhân viên phía dưới để cho ăn. Dùng hai mũi tên để chuyển giữa nhân viên và món ăn.</p><p>Chọn biểu tượng cửa hàng để Bày trí, chọn đồ, chạm ô xanh để xem trước rồi bấm Đặt. Chừa lối trước bàn cho nhân viên và sau ghế cho khách.</p><p>Kéo bản đồ để di chuyển. Kéo thanh bên phải để thu phóng, bấm số % để về giữa. Biểu tượng đĩa mềm bên trái lưu quán ngay. Tiến trình lưu trong trình duyệt.</p><button class=green onclick="closeBox()">Vào quán</button>')}
 function shop(){show('Bày trí quán','<button onclick="build(0)">Di chuyển hoặc bán đồ</button><p>Chọn món đồ rồi chạm ô sàn để đặt. Hàng cây phía trước sẽ tạo thành bồn hoa.</p>'+Object.keys(cost).map((k,i)=>'<div class=row><div>'+names[k]+'<small>'+['Trang trí góc âm nhạc','Đón thêm một khách','Trang trí góc quán','Thêm 1 xu mỗi phần bán được','Trang trí quầy nước','Kỷ niệm của quán','Trưng bày bánh ngọt','Trang trí góc đồ uống','Cây lá xanh trong chậu đá'][i]+'</small></div><button class=green onclick="build('+i+'+1)">'+cost[k]+' xu</button></div>').join(''))}
-function build(n){closeBox();editing=true;sel=null;tool=Object.keys(cost)[n-1];$('foot').hidden=true;$('edit').hidden=false;editBar()}
-function editBar(){$('edit').innerHTML=(sel?'Chọn vị trí mới':tool?'Đặt '+names[tool].toLowerCase():'Chọn đồ cần di chuyển')+(sel?'<button onclick="sell()">Bán +'+Math.floor(cost[sel.k]/2)+'</button>':'')+'<button class=green onclick="finish()">Xong</button>'}
-function finish(){editing=false;sel=null;$('edit').hidden=true;$('foot').hidden=false;persist();hud()}
+function build(n){if(conflict||loading||visiting)return;closeBox();editing=true;sel=null;tool=Object.keys(cost)[n-1];$('foot').hidden=true;$('edit').hidden=false;editBar()}
+let placement=new Set(),preview=null
+const tile=[-45,0,0,-22,45,0,0,22]
+function editBar(){
+ hover=preview=null
+ placement.clear()
+ const kind=sel?.k||tool
+ if(kind)for(let x=0;x<12;x++)for(let y=0;y<10;y++){
+  if(canPlace(kind,x,y))placement.add(x*10+y)
+ }
+ const hint=!kind?'Chọn đồ cần di chuyển':!placement.size?'Hết chỗ · Hãy dời bớt đồ':names[kind]+' · Chọn ô xanh'
+ $('edit').innerHTML='<span id="placeHint">'+hint+'</span>'+
+  (sel?'<button onclick="sell()">Bán +'+Math.floor(cost[sel.k]/2)+'</button>':'')+
+  '<button id="placeNow" class="green" hidden onclick="commitPlacement()">Đặt</button>'+
+  '<button onclick="finish()">'+(kind?'Hủy':'Xong')+'</button>'
+}
+function canPlace(kind,x,y){
+ if(!Number.isInteger(x)||!Number.isInteger(y)||x<0||x>=12||y<0||y>=10)return false
+ const original=items
+ try{
+  items=items.filter(o=>o!==sel)
+  const candidate={k:kind,x,y}
+  if(blocked(x,y)||kind==='table'&&blocked(...position(candidate,1)))return false
+  items.push(candidate)
+  const spots=[gates,[2,3],[2,4],[3,7],[0,3],...tables().flatMap(o=>[serving(o),entry(o)]),
+   ...[...workers,...visitors].filter(g=>!g.arriving&&!g.leaving).map(g=>[Math.round(g.x),Math.round(g.y)])]
+  if(spots.some(([u,v])=>blocked(u,v)))return false
+  // One flood fill per candidate, shared by every service point.
+  const todo=[gates],reachable=new Set()
+  for(const [u,v] of todo){
+   if(blocked(u,v)||reachable.has(u*10+v))continue
+   reachable.add(u*10+v)
+   todo.push([u+1,v],[u-1,v],[u,v+1],[u,v-1])
+  }
+  return spots.every(([u,v])=>reachable.has(u*10+v))
+ }finally{items=original}
+}
+function drawGrid(){
+ if(!sel&&!tool)return
+ for(let x=0;x<12;x++)for(let y=0;y<10;y++)if(!blocked(x,y)||sel&&occupies(sel,x,y)){
+  const ok=placement.has(x*10+y)
+  place(x,y);poly(tile,ok?'#32cd8bb0':'#f456534a',ok?'#ecfff9':'#f9c9b7',1)
+  if(ok)label('✓',0,5,16,'white')
+  back()
+ }
+}
+function drawPreview(){
+ const pos=hover||preview,k=sel?.k||tool
+ if(!pos||!k)return
+ const [x,y]=pos
+ if(x<0||x>=12||y<0||y>=10)return
+ const o={x,y,k},ok=placement.has(x*10+y)
+ place(x,y);poly(tile,ok?'#1fbc87':'#ef5858','white',3)
+ c.globalAlpha=.78
+ if(k==='table')table(o)
+ else if(k==='cake'||k==='juice')buffet(k)
+ else if(k==='plant'&&y===9)hedge()
+ else ({plant,palm,drinks,trophy,jukebox,arcade})[k](o)
+ back()
+ if(k==='table'){place(...position(o,1));c.globalAlpha=.78;guestSeat(o);back()}
+}
+function finish(){editing=false;sel=null;tool='';hover=preview=null;$('edit').hidden=true;$('foot').hidden=false;persist();hud()}
 function sell(){if(sel.phase||sel.busy)return say('Bàn đang có khách hoặc chờ dọn');if(sel.k==='table'&&tables().length===1)return say('Cần giữ lại một bàn');items.splice(items.indexOf(sel),1);D.cash+=Math.floor(cost[sel.k]/2);finish()}
 function arrange(x,y){if(!sel&&!tool){sel=items.find(o=>occupies(o,x,y));if(!sel)return say('Chọn bàn, máy game hoặc cây');editBar();return}
-let a=sel||{k:tool},old=[a.x,a.y];if(sel)items.splice(items.indexOf(a),1);
-let ok=!blocked(x,y)&&(a.k!=='table'||!blocked(...position({x,y},1)));a.x=x;a.y=y;items.push(a);
-let spots=[gates,[2,3],[2,4],[3,7],[0,3],...tables().flatMap(o=>[serving(o),entry(o)]),...[...workers,...visitors].filter(g=>!g.arriving&&!g.leaving).map(g=>[Math.round(g.x),Math.round(g.y)])];
-if(!ok||!spots.every(([u,v])=>!blocked(u,v)&&path(...gates,u,v))||(!sel&&!spend(cost[tool]))){if(!sel)items.pop();else [a.x,a.y]=old;return say(!sel&&D.cash<cost[tool]?'Chưa đủ xu':'Vướng đồ hoặc chắn đường đi')}
+hover=null;preview=[x,y]
+const ok=canPlace(sel?.k||tool,x,y)
+$('placeNow').hidden=!ok
+$('placeHint').textContent=ok?names[sel?.k||tool]+(sel?'':' · '+cost[tool]+' xu'):'Vướng đồ hoặc chắn đường đi'
+}
+function commitPlacement(){
+ if(!editing||!preview||(!sel&&!tool))return
+ const [x,y]=preview
+ if(!canPlace(sel?.k||tool,x,y))return
+ if(!sel&&!spend(cost[tool]))return
+ const a=sel||{k:tool}
+ a.x=x;a.y=y
+ if(!sel)items.push(a)
 for(let g of visitors)if(!g.arriving&&!g.leaving){g.game=null;go(g,...(g.o?entry(g.o):gates))}for(let w of workers){if(w.o)go(w,...(w.pick?[2,3]:serving(w.o)));else w.route=[]}finish();say('Đã đặt '+names[a.k].toLowerCase())}
 function coords(e){return [(e.clientX-ox)/S,(e.clientY-oy)/S]}
 function cell(e){let [x,y]=coords(e);return [Math.round(y/46+x/92),Math.round(y/46-x/92)]}
 let down;
 screenC.onpointerdown=e=>{down=[e.clientX,e.clientY,dx,dy];screenC.setPointerCapture(e.pointerId)}
-screenC.onpointermove=e=>{hover=cell(e);if(!down)return;let x=e.clientX-down[0],y=e.clientY-down[1];if(Math.hypot(x,y)>6){down[4]=1;dx=Math.max(-S*510,Math.min(S*510,down[2]+x));dy=Math.max(-S*300,Math.min(S*300,down[3]+y))}}
+screenC.onpointermove=e=>{hover=preview?null:cell(e);if(!down)return;let x=e.clientX-down[0],y=e.clientY-down[1];if(Math.hypot(x,y)>6){down[4]=1;dx=Math.max(-S*510,Math.min(S*510,down[2]+x));dy=Math.max(-S*300,Math.min(S*300,down[3]+y))}}
 screenC.onpointercancel=()=>down=null;
-screenC.onpointerup=e=>{let a=down;down=null;if(!a||a[4]||visiting||loading)return;let [x,y]=coords(e);if(editing){if(!sel&&!tool){let m=items.find(o=>{let [u,v]=P(o.x,o.y);return Math.abs(u-x)<31&&y<v&&y>v-(o.k==='table'?41:60)});if(m)return arrange(m.x,m.y)}return arrange(...cell(e))}
+screenC.onpointerup=e=>{let a=down;down=null;if(!a||a[4]||visiting||loading||conflict)return;let [x,y]=coords(e);if(editing){if(!sel&&!tool){let m=items.find(o=>{let [u,v]=P(o.x,o.y);return Math.abs(u-x)<31&&y<v&&y>v-(o.k==='table'?41:60)});if(m)return arrange(m.x,m.y)}return arrange(...cell(e))}
 if(paused)return;let q=tables().find(o=>{let [u,v]=P(o.x,o.y);return o.phase==='wait'&&!o.ready&&Math.hypot(u+bubble(o)[0]-x,v+bubble(o)[1]-y)<34});if(q){if(q.ready)say('Món đã sẵn sàng, chờ phục vụ');else{q.cook=4;queue=queue.filter(o=>o!==q);q.ready=true;pop(q,'Xong!')}return}
 for(let o of tables()){let [u,v]=P(o.x,o.y);if(Math.hypot(x-u,y-v+24)<38){if(o.phase==='dirty'){for(let w of workers)if(w.o===o){w.o=null;w.route=[]}o.phase='';o.busy=o.warn=false;D.cash+=3;pop(o,'+3 xu');hud()}else say(o.phase==='eat'?'Khách đang ăn '+dishes[o.d].toLowerCase():o.phase==='wait'?'Đang chờ '+dishes[o.d].toLowerCase():'Đang đón khách');return}}}
 screenC.onwheel=e=>scaleBy(e.deltaY>0?.91:1.1)
@@ -913,7 +1081,7 @@ document.body.classList.add('connecting')
 let account=null,loading=true,visiting=false,conflict=false,writing=null,lastSaved='',offline=false
 const params=new URLSearchParams(location.search)
 const localCopy=()=> 'bepmo.pending.'+account.id
-const snapshot=()=>{D.items=items.map(o=>[o.k,o.x,o.y]);return JSON.stringify(D)}
+const backupKey=()=> 'bepmo.shift.'+account.id
 const copyName=s=>s.replace(/[&<>"']/g,'')
 const momentVN=ms=>new Date(ms).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'})
 async function api(route,body,keepalive=false){
@@ -935,24 +1103,41 @@ function persist(){
  return true
  }catch{return false}
 }
-async function sync(keep=false){
- if(loading||visiting||!account?.revision||conflict)return false
- if(writing)return writing
+// Older Workers strip shift data. Only reuse a backup for this exact server revision.
+function backupSave(revision,text){
+ try{localStorage.setItem(backupKey(),JSON.stringify({revision,text}))}catch{}
+}
+// A save requested during a write waits for the newest requested snapshot.
+let queuedSave=null
+function sync(keep=false){
+ if(loading||visiting||!account?.revision||conflict)return Promise.resolve(false)
  const text=snapshot()
- if(text===lastSaved)return true
+ if(!writing&&text===lastSaved)return Promise.resolve(true)
  persist()
- writing=api('save',{revision:account.revision,name:account.name,game:JSON.parse(text)},keep)
- .then(value=>{
- Object.assign(account,value);lastSaved=text;offline=false
- try{const prev=JSON.parse(localStorage.getItem(localCopy()))
- if(prev?.text===text)localStorage.removeItem(localCopy())}catch{}
- persist();return true
- }).catch(e=>{
- if([401,403,409].includes(e.status)){conflict=true;say(e.message)}
- else offline=true
- return false
- }).finally(()=>{writing=null;profileLabel()})
+ queuedSave={text,keep:keep||!!queuedSave?.keep}
+ if(!writing)writing=drainSaves()
  return writing
+}
+async function drainSaves(){
+ try{
+  while(queuedSave){
+   const {text,keep}=queuedSave
+   queuedSave=null
+   if(text===lastSaved)continue
+   const value=await api('save',{revision:account.revision,name:account.name,game:JSON.parse(text)},keep)
+   Object.assign(account,value);lastSaved=text;offline=false
+   backupSave(value.revision,text)
+   try{localStorage.removeItem(localCopy())}catch{}
+   persist()
+  }
+  return true
+ }catch(e){
+  queuedSave=null
+  persist()
+  if([401,403,409].includes(e.status)){conflict=true;say(e.message)}
+  else offline=true
+  return false
+ }finally{writing=null;profileLabel()}
 }
 async function manualSave(){
  if(!account)return say(persist()?'Đã lưu trên máy. Đăng nhập để lưu online.':'Chưa thể lưu trên máy.')
@@ -960,9 +1145,9 @@ async function manualSave(){
  say(await sync()?'Đã lưu online':'Chưa đồng bộ. Mở mục tài khoản để kiểm tra.')
 }
 function loadRestaurant(game){
- D=game;items=D.items.map(([k,x,y])=>({k,x,y}));workers=[{x:2,y:4,i:1},{x:3,y:7,i:2}]
+ D=structuredClone(game);if(!visiting)upgradeFloor(D);items=D.items.map(([k,x,y])=>({k,x,y}));workers=[{x:2,y:4,i:1},{x:3,y:7,i:2}]
  visitors=[];queue=[];notes=[];clock=0;spawn=0;t=0
- seedRoom();hud()
+ restoreShift();hud()
 }
 function accountDialog(title,html){
  show(title,'<div class="account">'+html+'<p id="feedback" role="status"></p></div>')
@@ -986,7 +1171,12 @@ async function openShop(fresh){
  const game=fresh?structuredClone(starter):JSON.parse(snapshot())
  try{
  const result=await api('save',{name,game,revision:null})
- Object.assign(account,{name,...result});loadRestaurant(game);lastSaved=snapshot();profileLabel();socialPanel()
+ Object.assign(account,{name,...result})
+ lastSaved=JSON.stringify(game)
+ backupSave(result.revision,lastSaved)
+ loadRestaurant(game)
+ persist()
+ profileLabel();socialPanel()
  }catch(e){failure(e)}
 }
 async function socialPanel(){
@@ -1002,7 +1192,7 @@ async function socialPanel(){
  cloudState();listFriends()
 }
 function cloudState(){
- if($('cloudState'))$('cloudState').textContent=offline?'Chưa đồng bộ, đang thử lại…':'Đã lưu online · '+momentVN(account.savedAt)
+ if($('cloudState'))$('cloudState').textContent=conflict?'Bản lưu xung đột · Cần tải lại':writing?'Đang lưu…':offline?'Chưa đồng bộ, đang thử lại…':'Đã lưu online · '+momentVN(account.savedAt)
 }
 async function saveNow(){const ok=await sync();cloudState();feedback(ok?'Đã đồng bộ quán.':'Chưa đồng bộ được quán.')}
 async function copyCode(){try{await navigator.clipboard.writeText(account.id);feedback('Đã sao chép mã quán')}catch{prompt('Mã quán của bạn',account.id)}}
@@ -1048,7 +1238,9 @@ async function connect(){
  let game=account.game
  lastSaved=JSON.stringify(game)
  try{const pending=JSON.parse(localStorage.getItem(localCopy()))
- if(pending?.revision===account.revision)game=JSON.parse(pending.text)}catch{}
+ const backup=JSON.parse(localStorage.getItem(backupKey()))
+ if(pending?.revision===account.revision)game=JSON.parse(pending.text)
+ else if(!game.shift&&backup?.revision===account.revision)game=JSON.parse(backup.text)}catch{}
  loadRestaurant(game)
  const other=params.get('visit')
  if(other){
@@ -1078,7 +1270,19 @@ connect()
 icons();hud();resize();
 if(W<640&&H>W*1.5)setZoom(Math.max(1,Math.min(1.22,(H-trayHeight-56)*975/(650*W))))
 if(!D.sold&&!params.has('visit'))say('Phục vụ 5 khách rồi bấm cúp để nhận 100 xu')
-let last=performance.now();function frame(now){let dt=Math.min(.065,(now-last)/1000);last=now;if(!loading&&!conflict&&!paused&&!editing&&$('shade').hidden)update(dt*rate);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+const STEP=1/60
+let last=performance.now(),remainder=0
+function advance(dt){
+ if(loading||conflict||paused||editing||!$('shade').hidden||document.hidden)return
+ remainder+=Math.max(0,Math.min(dt,.25))*rate
+ while(remainder>=STEP-1e-10){update(STEP);remainder-=STEP}
+}
+document.addEventListener('visibilitychange',()=>{last=performance.now();remainder=0})
+function frame(now){
+ advance((now-last)/1000);last=now
+ draw();requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame);
 
 if(!D.sold&&!params.has('visit'))setTimeout(()=>{if($('shade').hidden&&!editing)say('Chạm bong bóng món ăn để giúp đầu bếp!')},1800);
 </script></html>

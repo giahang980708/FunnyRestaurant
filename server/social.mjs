@@ -8,6 +8,32 @@ async function userCode(id){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('bepmo:v1:'+id))
  return [...new Uint8Array(bytes).slice(0,8)].map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase()
 }
+// The client rebuilds references after reload. Only accept bounded data tuples.
+function validShift(s,items,count){
+ const list=(a,n)=>Array.isArray(a)&&a.length===n
+ const index=(i,k)=>Number.isInteger(i)&&items[i]?.[0]===k
+ const point=(x,y)=>Number.isFinite(x)&&x>=0&&x<=13&&Number.isFinite(y)&&y>=-4&&y<=9
+ const bool=x=>typeof x==='boolean'
+ function actor(a){
+  if(!list(a,12))return false
+  const [x,y,i,o,g,path,face,carry,pick,arriving,leaving,play]=a
+  return point(x,y)&&Number.isInteger(i)&&i>=0&&i<12&&(o===-1||index(o,'table'))&&
+   (g===-1||index(g,'arcade'))&&Array.isArray(path)&&path.length<=120&&
+   path.every(p=>list(p,2)&&point(...p))&&[1,-1].includes(face)&&
+   [carry,pick,arriving,leaving].every(bool)&&Number.isFinite(play)
+ }
+ function table(a){
+  if(!list(a,8))return false
+  const [phase,g,d,wait,cook,ready,warn,left]=a
+  return ['','in','wait','eat','dirty'].includes(phase)&&Number.isInteger(g)&&g>=0&&g<12&&
+   [0,1,2].includes(d)&&[wait,cook,left].every(Number.isFinite)&&bool(ready)&&bool(warn)
+ }
+ return s?.version===1&&Number.isFinite(s.spawn)&&s.spawn>=0&&s.spawn<=1&&
+  list(s.tables,count)&&s.tables.every(table)&&list(s.workers,2)&&
+  s.workers.every((a,j)=>actor(a)&&a[2]===j+1)&&Array.isArray(s.visitors)&&
+  s.visitors.length<=120&&s.visitors.every(actor)&&Array.isArray(s.queue)&&
+  s.queue.length<=count&&s.queue.every(i=>index(i,'table'))&&new Set(s.queue).size===s.queue.length
+}
 function cleanGame(g){
  const int=x=>Number.isSafeInteger(x)&&x>=0&&x<1e13
  const triple=(a,fn)=>Array.isArray(a)&&a.length===3&&a.every(fn)
@@ -21,7 +47,17 @@ function cleanGame(g){
  }
  if(!tables)return
  const {cash,lvl,xp,rep,sold,goal,energy,lv,active,items}=g
- return {cash,lvl,xp,rep,sold,goal,energy,lv,active,items}
+ const result={cash,lvl,xp,rep,sold,goal,energy,lv,active,items}
+ if(g.autoFeed!==undefined){
+  if(typeof g.autoFeed!=='boolean')return
+  result.autoFeed=g.autoFeed
+ }
+ if(g.shift!==undefined){
+  if(!validShift(g.shift,items,tables))return
+  const {version,spawn,tables:rows,workers,visitors,queue}=g.shift
+  result.shift={version,spawn,tables:rows,queue,workers,visitors}
+ }
+ return result
 }
 const pairKey=(a,b)=>'bep/pair/'+[a,b].sort().join('-')
 const indexKey=(a,b)=>'bep/list/'+a+'/'+b
