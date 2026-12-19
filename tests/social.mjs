@@ -39,3 +39,16 @@ for(const [u,p] of [['Alice',ac],['Bob',ca]]){
 await call('Bob','remove',ca)
 await call('Alice','visit',ac,403)
 console.log('Online save, conflict, invitations, visits and revocation passed')
+
+const {sample}=await import('./gameplay.mjs')
+const owner=await call('Alice','me')
+const payload={id:a,name:'Alice',revision:owner.revision,game:sample}
+await call('Alice','save',{...payload,game:{...sample,shift:{...sample.shift,queue:[999]}}},400)
+await call('Alice','save',payload)
+assert.deepEqual((await call('Alice','me')).game,sample)
+await call('Alice','request',ac)
+await call('Bob','accept',ca)
+const view=await call('Bob','visit',ca)
+assert.equal(view.game.shift,undefined)
+assert.equal(view.game.autoFeed,undefined)
+console.log('Shift saved privately and malformed queue rejected')

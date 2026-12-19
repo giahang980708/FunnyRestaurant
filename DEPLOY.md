@@ -23,3 +23,10 @@ Dịch vụ nhận bản phát hành chạy trên Sites Worker, dùng R2 và ch�
 Chia sẻ mã trong **Bạn bè**. Người kia nhập mã và gửi lời mời. Bấm **Làm mới → Đồng ý** để cả hai có thể ghé xem bản lưu gần nhất. Khách không thể sửa quán hoặc xem số xu.
 
 GitHub Actions kiểm tra bằng `node tests/social.mjs` và chỉ phát hành nội dung `dist/`. Phần API trong `server/social.mjs` phản ánh logic của Worker trên Sites. Khi thay đổi API, cần cập nhật và triển khai Worker riêng, giữ nguyên xử lý OIDC, kho BUCKET và định tuyến tệp. Chỉ dùng thông tin xác thực do cổng Sites cung cấp. Khi mở file HTML cục bộ chỉ có chế độ chơi khách.
+
+## Bếp Mơ 0.15
+
+- Chạy `node tests/social.mjs` để kiểm tra cả mô phỏng game, lưu ca, xung đột và quyền xem quán. Chạy riêng phần game bằng `node tests/gameplay.mjs`.
+- Workflow chỉ phát hành `dist/`. Chủ dịch vụ cần đồng bộ bộ lọc trong `server/social.mjs` sang Worker đang phục vụ API để giữ `shift` và `autoFeed` khi đổi thiết bị. Nên cập nhật Worker trước giao diện. Không cần chuyển đổi hàng loạt dữ liệu cũ.
+- Với Worker cũ, trình duyệt lưu bản dự phòng theo tài khoản và phiên bản bản lưu. Xóa dữ liệu trình duyệt hoặc đổi thiết bị có thể mất trạng thái ca và lựa chọn tự cho ăn. Bản lưu 0.14 không có ca sẽ khởi tạo khách như trước. Chỉ bố cục mặc định cũ được dời một chậu cây để mở lối.
+- Kiểm tra sau khi cập nhật Worker trên môi trường thử nghiệm bằng cách lưu lúc nhân viên đang bê món, mở lại từ trình duyệt khác và kiểm tra hàng chờ cùng tùy chọn tự cho ăn. Khi có xung đột từ hai tab, tải lại tab bị cảnh báo trước khi tiếp tục.
