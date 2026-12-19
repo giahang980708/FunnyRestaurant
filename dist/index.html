@@ -1103,6 +1103,10 @@ function persist(){
  return true
  }catch{return false}
 }
+// Older Workers strip shift data. Only reuse a backup for this exact server revision.
+function backupSave(revision,text){
+ try{localStorage.setItem(backupKey(),JSON.stringify({revision,text}))}catch{}
+}
 // A save requested during a write waits for the newest requested snapshot.
 let queuedSave=null
 function sync(keep=false){
@@ -1122,11 +1126,8 @@ async function drainSaves(){
    if(text===lastSaved)continue
    const value=await api('save',{revision:account.revision,name:account.name,game:JSON.parse(text)},keep)
    Object.assign(account,value);lastSaved=text;offline=false
-   try{
-    // Older Workers strip shift data. Only reuse a backup for this exact server revision.
-    localStorage.setItem(backupKey(),JSON.stringify({revision:value.revision,text}))
-    localStorage.removeItem(localCopy())
-   }catch{}
+   backupSave(value.revision,text)
+   try{localStorage.removeItem(localCopy())}catch{}
    persist()
   }
   return true
@@ -1172,6 +1173,7 @@ async function openShop(fresh){
  const result=await api('save',{name,game,revision:null})
  Object.assign(account,{name,...result})
  lastSaved=JSON.stringify(game)
+ backupSave(result.revision,lastSaved)
  loadRestaurant(game)
  persist()
  profileLabel();socialPanel()

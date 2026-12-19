@@ -13,7 +13,7 @@ const storage=new Map()
 const context=createContext({assert,structuredClone,URLSearchParams,performance,console,
  location:{protocol:'file:'},devicePixelRatio:1,innerWidth:1280,innerHeight:720,
  document:{body:el,addEventListener:noop,getElementById:id=>id==="shade"?shade:el,createElement:()=>el,querySelectorAll:()=>[]},
- localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k),removeItem:k=>storage.delete(k)},
+ localStorage:{setItem:(k,v)=>storage.set(k,v),getItem:k=>storage.get(k)??null,removeItem:k=>storage.delete(k)},
  setInterval:noop,setTimeout:noop,clearTimeout:noop,addEventListener:noop,requestAnimationFrame:noop})
 const run=code=>runInContext(code,context)
 run('window=globalThis; Math.random=()=>0.42')
@@ -95,3 +95,34 @@ await run(`(async()=>{
  assert.equal(conflict,true)
 })()`)
 console.log('Placement, migration, shift restoration, frame rates, meals and queued saves passed')
+
+// Import an active guest shift, then reload before the first autosave on a 0.14 Worker.
+await run(`(async()=>{
+ conflict=false
+ account={id:'import'}
+ $('shopName').value='Quán thử'
+ socialPanel=()=>{}
+ D.autoFeed=true
+ const before=snapshot()
+ let remote
+ api=async(route,body)=>{
+  if(route==='me')return {id:'import',revision:'r1',game:structuredClone(remote)}
+  assert.equal(route,'save')
+  remote=structuredClone(body.game)
+  delete remote.shift
+  delete remote.autoFeed
+  return {revision:'r1'}
+ }
+ await openShop(false)
+ assert.equal(account.revision,'r1')
+ location.protocol='https:'
+ await connect()
+ assert.equal(D.autoFeed,true)
+ assert.equal(snapshot(),before)
+ // Never restore a local shift over another revision.
+ api=async()=>({id:'import',revision:'r2',game:{...remote,cash:765}})
+ await connect()
+ assert.equal(D.cash,765)
+ assert.equal(!!D.autoFeed,false)
+})()`)
+console.log('First import backup and revision isolation passed')
