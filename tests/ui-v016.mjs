@@ -55,6 +55,13 @@ try {
       open($('quests').children[1],'Thành tựu')
       open($('quests').children[2],'Trong ca')
       open($('dock').children[1],'Thực đơn')
+      menu()
+      check($('panel').scrollWidth<=$('panel').clientWidth+1,'menu overflow')
+      $('panel').querySelector('.dishActions button').click()
+      check($('panel').scrollWidth<=$('panel').clientWidth+1,'preview overflow')
+      $('cancelDish').click()
+      check(snapshot()===save,'preview charged or changed dish')
+      closeBox()
       for(const [i,name] of ['Cửa hàng','Kho đồ','Sổ quán'].entries()){
         if($('extra').offsetWidth){
           $('extra').click()
@@ -144,6 +151,42 @@ try {
     check(D.energy.join(',')==='100,50.1,100' && D.cash===25,'auto feed threshold')
     roster()
     check(buttons()[0].disabled && !buttons()[1].disabled,'full energy')
+    closeBox()
+    loadRestaurant(JSON.parse(before))
+  })
+  await page.evaluate(()=>{
+    const before=snapshot()
+    const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+    const toggles=()=>document.querySelectorAll('.dishActions input')
+    const upgrades=()=>document.querySelectorAll('.dishActions button')
+    D.cash=65
+    D.lv=[1,1,1]
+    D.active=[true,true,true]
+    menu()
+    toggles()[0].click()
+    toggles()[1].click()
+    check(toggles()[2].disabled,'last dish unlocked')
+    toggleDish(2)
+    check(D.active.join(',')==='false,false,true','all dishes disabled')
+    toggles()[0].click()
+    const price=16+items.filter(o=>o.k==='arcade').length
+    upgrades()[0].click()
+    const preview=$('panel').textContent
+    check(preview.includes(price+' → '+(price+4)+' xu')&&preview.includes('6 → 7'),'wrong preview')
+    const confirm=$('confirmDish')
+    confirm.click()
+    confirm.click()
+    check(D.cash===0&&ledger.upgrades===65&&D.lv[0]===2,'duplicate upgrade')
+    check([...upgrades()].every(b=>b.disabled),'insufficient funds')
+    closeBox()
+    const state=JSON.parse(snapshot())
+    loadRestaurant(state)
+    check(D.lv[0]===2&&!D.active[1]&&D.cash===0,'menu restore')
+    D.xp=0
+    gain({x:2,y:2,d:0})
+    check(D.cash===price+4&&D.xp===7,'actual payout differs from preview')
+    menu()
+    check($('panel').textContent.includes('Phiên này · 1 phần'),'session sales')
     closeBox()
     loadRestaurant(JSON.parse(before))
   })
