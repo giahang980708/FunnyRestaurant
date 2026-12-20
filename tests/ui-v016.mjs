@@ -11,7 +11,7 @@ try {
   await page.addInitScript(()=>{ window.requestAnimationFrame=()=>0 })
   await page.goto(new URL('../dist/index.html',import.meta.url).href)
   await page.waitForFunction(()=>!document.body.classList.contains('connecting'),null,{polling:100})
-  for (const [width,height] of [[1280,720],[390,844],[320,568],[740,360],[768,1024]]) {
+  for (const [width,height] of [[1478,646],[1182,517],[1280,720],[390,844],[320,568],[740,360],[768,1024]]) {
     await page.setViewportSize({width,height})
     const result = await page.evaluate(()=>{
       resize()
@@ -32,7 +32,17 @@ try {
       }
       check($('shade').hidden && !$('team'),'no persistent staff panel')
       const save=snapshot()
-      open($('teamBtn'),'Nhân viên')
+      $('teamBtn').click()
+      check($('panelTitle').textContent==='Nhân viên','staff panel')
+      // A compact title previously let the floating close button shrink the first row.
+      $('panelTitle').style.lineHeight='24px'
+      for(const part of ['button','meter']){
+        const rects=[...document.querySelectorAll('.roster .row '+part)].map(el=>el.getBoundingClientRect())
+        check(rects.length===3 && rects.every(r=>r.width>0 && r.left===rects[0].left && r.right===rects[0].right),'aligned '+part)
+      }
+      check($('panel').scrollWidth<=$('panel').clientWidth+1,'staff overflow')
+      $('panel').querySelector('button').click()
+      check($('shade').hidden,'close staff')
       open($('kitchen'),'Nhà bếp')
       kitchenPanel()
       $('panel').querySelector('.kBoard details').open=true
@@ -103,6 +113,37 @@ try {
     btn.click()
     btn.click()
     if(!target.ready||queue.length!==size-1)throw Error('assist failed')
+    closeBox()
+    loadRestaurant(JSON.parse(before))
+  })
+  await page.setViewportSize({width:320,height:568})
+  await page.evaluate(()=>{
+    const before=snapshot()
+    const check=(ok,msg)=>{if(!ok)throw Error(msg)}
+    D.energy=[60.4,56.4,52.4]
+    D.cash=49
+    D.autoFeed=false
+    roster()
+    const buttons=()=>document.querySelectorAll('.roster .row button')
+    buttons()[0].click()
+    check($('panel').scrollWidth<=$('panel').clientWidth+1,'confirm overflow')
+    document.querySelector('.mealActions button:last-child').click()
+    check(D.cash===49 && D.energy[0]===60.4,'cancel meal')
+    buttons()[1].click()
+    const confirm=$('confirmMeal')
+    confirm.click()
+    confirm.click()
+    check(D.energy.join(',')==='60.4,100,52.4' && D.cash===24 && ledger.meals===25,'one paid meal')
+    check([...buttons()].every(b=>b.disabled),'low balance')
+    document.querySelector('.autoMeal input').click()
+    check(JSON.parse(snapshot()).autoFeed,'auto feed saved')
+    closeBox()
+    D.cash=50
+    D.energy=[50,50.1,100]
+    updateEnergy(0)
+    check(D.energy.join(',')==='100,50.1,100' && D.cash===25,'auto feed threshold')
+    roster()
+    check(buttons()[0].disabled && !buttons()[1].disabled,'full energy')
     closeBox()
     loadRestaurant(JSON.parse(before))
   })
