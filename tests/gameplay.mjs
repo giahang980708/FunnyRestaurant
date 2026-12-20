@@ -126,3 +126,37 @@ await run(`(async()=>{
  assert.equal(!!D.autoFeed,false)
 })()`)
 console.log('First import backup and revision isolation passed')
+
+run(`
+ loadRestaurant(structuredClone(starter))
+ const opening=D.cash
+ assert.equal(sessionTotals().net,0)
+ D.xp=40*D.lvl-1
+ const price=12+4*D.lv[0]+items.filter(v=>v.k==='arcade').length
+ gain({x:2,y:2,d:0})
+ assert.equal(sessionTotals().other,90)
+ D.lv[0]++
+ gain({x:2,y:2,d:0})
+ assert.equal(sessionTotals().revenue,2*price+4)
+ assert.equal(sessionTotals().portions,2)
+ D.energy[0]=10
+ assert.ok(giveMeal(0))
+ assert.ok(spend(35,'decor'))
+ assert.ok(spend(65,'upgrades'))
+ assert.equal(spend(D.cash+1,'decor'),false)
+ assert.equal(sessionTotals().spent,125)
+ assert.equal(sessionTotals().net,D.cash-opening)
+ assert.equal(sessionTotals().other,90)
+ const saved=snapshot()
+ assert.equal('ledger' in JSON.parse(saved),false)
+ loadRestaurant(JSON.parse(saved))
+ assert.equal(sessionTotals().portions,0)
+ assert.equal(sessionTotals().net,0)
+ assert.equal(sessionTotals().spent,0)
+ visiting=true
+ gain({x:2,y:2,d:0})
+ assert.equal(spend(1,'meals'),false)
+ assert.equal(sessionTotals().revenue,0)
+ assert.equal(sessionTotals().spent,0)
+`)
+console.log('Session report, prices, rewards, expenses, reload and visits passed')

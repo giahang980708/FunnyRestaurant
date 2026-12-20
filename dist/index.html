@@ -1,4 +1,4 @@
-<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.16 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.17 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
 <style>
 *{box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
 :root{--ink:#533522;--edge:#835234;--leaf:#177161;--gap:clamp(8px,1.4vw,20px);--size:46px;--cream:linear-gradient(#fffef3,#ffedc6)}
@@ -132,6 +132,21 @@ input{accent-color:var(--leaf)}
 .tour #social{width:auto;min-width:45px;padding:6px 7px 9px}
 .tour #socialLabel{display:block}
 @media(prefers-reduced-motion:reduce){button:hover,button:active{transform:none!important}}
+
+.book{clear:both;font-variant-numeric:tabular-nums}
+.book .overview{background:#215649;color:#fff8df;padding:14px;border-radius:16px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.book .overview strong{display:block;font-size:1.2em;color:#ffe294;overflow-wrap:anywhere}
+.book .overview div:first-child{grid-column:1/-1;border-bottom:1px solid #ffffff47;padding-bottom:8px}
+.book .overview div:first-child strong{font-size:1.6em}
+.book h3{margin:16px 0 6px;font-size:1em;color:#794326}
+.book .line{display:flex;justify-content:space-between;gap:6px;padding:5px 0}
+.book small{color:#74533d;line-height:1.45}
+.book details{margin:10px 0;padding:10px;background:#f7ebcf;border-radius:12px}
+.book summary{cursor:pointer;color:#674126;font-weight:bold}
+.book .barTrack{background:#eaddc2;border-radius:6px;height:7px;margin:5px 0}
+.book .barTrack i{display:block;height:100%;border-radius:6px;background:#31866b}
+.book .row{gap:8px}
+.book .row b,.book .line b{overflow-wrap:anywhere}
 </style>
 <canvas id=scene aria-label="Nhà hàng Bếp Mơ"></canvas>
 <header>
@@ -801,8 +816,20 @@ function restoreShift(){
  }
 }
 restoreShift()
+// Keep the ledger outside the saved game so each loaded shop starts a fresh session.
+function newLedger(){
+ return {opening:D.cash, sales:dishes.map(()=>({count:0,total:0})), meals:0, upgrades:0, decor:0}
+}
+let ledger=newLedger()
+function sessionTotals(){
+ const revenue=ledger.sales.reduce((sum,s)=>sum+s.total,0)
+ const portions=ledger.sales.reduce((sum,s)=>sum+s.count,0)
+ const spent=ledger.meals+ledger.upgrades+ledger.decor
+ const net=D.cash-ledger.opening
+ return {revenue,portions,spent,net,other:net+spent-revenue}
+}
 function pop(o,s){let [x,y]=P(o.x,o.y);notes.push({x,y:y-88,s,life:1.6})}
-function gain(o){if(visiting)return;let amount=12+o.d*2+4*D.lv[o.d]+items.filter(v=>v.k==='arcade').length;D.cash+=amount;D.sold++;D.rep=Math.min(100,D.rep+1);D.xp+=5+D.lv[o.d];pop(o,'+'+amount+' xu');ping(860);if(D.xp>=40*D.lvl){D.xp-=40*D.lvl;D.lvl++;D.cash+=90;say('Lên cấp '+D.lvl+'! Nhận 90 xu')}}
+function gain(o){if(visiting)return;let amount=12+o.d*2+4*D.lv[o.d]+items.filter(v=>v.k==='arcade').length;D.cash+=amount;ledger.sales[o.d].count++;ledger.sales[o.d].total+=amount;D.sold++;D.rep=Math.min(100,D.rep+1);D.xp+=5+D.lv[o.d];pop(o,'+'+amount+' xu');ping(860);if(D.xp>=40*D.lvl){D.xp-=40*D.lvl;D.lvl++;D.cash+=90;say('Lên cấp '+D.lvl+'! Nhận 90 xu')}}
 function update(dt){t+=dt;clock+=dt;spawn-=dt;if(spawn<=0){let a=tables().find(o=>!o.phase);if(a)visit(a);spawn=.75}
 updateEnergy(dt);let mult=i=>.5+D.energy[i]/150;
 for(let g of visitors)if(move(g,dt,g.arriving||g.leaving?3.3:2.55)){
@@ -870,7 +897,7 @@ function settings(){
   '<button onclick="help()">Hướng dẫn</button><button onclick="invite()">Chia sẻ</button></div>'+
   '<p>Thu phóng · <output id=zoomValue>'+Math.round(z*100)+'%</output></p>'+
   '<input style="width:100%" type=range id=zoomRange min=65 max=260 step=1 value="'+Math.round(z*100)+'" aria-label="Thu phóng" oninput="setZoom(+this.value/100)">'+
-  '<small>Bếp Mơ · V0.16</small>')
+  '<small>Bếp Mơ · V0.17</small>')
 }
 function extras(){
  show('Chức năng','<div class=options>'+Array.from(document.querySelectorAll('#dock .secondary'),b=>b.outerHTML).join('')+'</div>')
@@ -910,7 +937,7 @@ function inbox(){
 }
 function giveMeal(i){
  if(visiting||loading||conflict||D.energy[i]>=100)return false
- if(!spend(25))return false
+ if(!spend(25,'meals'))return false
  D.energy[i]=Math.min(100,D.energy[i]+50)
  return true
 }
@@ -937,7 +964,29 @@ function roster(){
  show('Nhân viên',staff.map((n,i)=>'<div class=row><canvas data-icon="'+i+'"></canvas><div>'+n+' · '+(i?'Phục vụ':'Đầu bếp')+'<small>Năng lượng '+D.energy[i].toFixed(1)+'%</small><meter min=0 max=100 low=30 high=70 optimum=100 value='+D.energy[i]+'></meter></div><button onclick="feed('+i+')">'+(D.energy[i]>=100?'Đã đầy':'Cho ăn')+'</button></div>').join('')+mealOption())
 }
 function report(){
- show('Sổ quán','<div class=row><canvas data-icon=report></canvas>Đã phục vụ '+D.sold+' lượt khách</div><div class=row><canvas data-icon=heart></canvas>Hài lòng '+D.rep+'%</div><div class=row><canvas data-icon=coin></canvas>Trong quỹ '+D.cash+' xu</div><div class=row><canvas data-icon=tray></canvas>'+tables().filter(o=>o.phase==='wait'||o.phase==='eat').length+' / '+tables().length+' bàn có khách</div><button class=green onclick="closeBox()">Về quán</button>')
+ hud()
+ const {revenue,portions,spent,net,other}=sessionTotals()
+ const money=n=>n.toLocaleString('vi-VN')+' xu'
+ const line=(title,n)=>'<div class=line><span>'+title+'</span><b>'+money(n)+'</b></div>'
+ const occupied=tables().filter(o=>o.phase==='wait'||o.phase==='eat').length
+ const sales=ledger.sales.map((sale,i)=>({...sale,i})).sort((a,b)=>b.total-a.total)
+ const rows=sales.map(({count,total,i})=>{
+  const share=revenue?100*total/revenue:0
+  return '<div class=row><canvas data-icon=dish'+i+'></canvas><div>'+dishes[i]+
+   '<div class=barTrack><i style="width:'+share+'%"></i></div><small>'+count+' phần · '+Math.round(share)+'% doanh thu</small></div><b>'+money(total)+'</b></div>'
+ }).join('')
+ show('Sổ quán','<section class=book><div class=overview><div>Thay đổi quỹ trong phiên<strong id=netChange>'+(net>0?'+':'')+money(net)+'</strong></div>'+
+  '<div>Bán món<strong>'+money(revenue)+'</strong></div><div>Đã chi<strong>'+money(spent)+'</strong></div></div>'+
+  line('Quỹ hiện tại',D.cash)+
+  '<details><summary>Chi tiết thu chi</summary>'+line('Quỹ đầu phiên',ledger.opening)+line('Bán món',revenue)+
+  line('Thưởng, dọn bàn và bán đồ',other)+line('Bữa ăn nhân viên',-ledger.meals||0)+
+  line('Nâng cấp món',-ledger.upgrades||0)+line('Mua đồ',-ledger.decor||0)+'</details>'+
+  '<h3>Doanh thu theo món · '+portions+' phần</h3>'+
+  (portions?rows:'<p>Chưa bán được món nào trong phiên này. Khi khách ăn xong, doanh thu sẽ hiện ở đây.</p>')+
+  '<h3>Tổng quan quán</h3><p>'+D.sold+' lượt khách từ khi mở quán · Hài lòng '+D.rep+'% · '+occupied+'/'+tables().length+' bàn có khách</p>'+
+  '<small>Thu chi tính từ lúc mở quán trong phiên này. Tải lại trang sẽ bắt đầu phiên mới. Xu và tiến trình vẫn được giữ.</small></section>'+
+  '<p><button class=green onclick="closeBox()">Về quán</button></p>')
+ $('panel').scrollTop=0
 }
 
 function say(s){clearTimeout(msg);$('toast').textContent=s;$('toast').hidden=false;msg=setTimeout(()=>$('toast').hidden=true,2600)}
@@ -956,7 +1005,7 @@ function setZoom(value){
 }
 function show(title,body){$('toast').hidden=true;$('panel').innerHTML='<button aria-label="Đóng" onclick="closeBox()">✕</button><h2 id=panelTitle>'+title+'</h2>'+body;$('shade').hidden=false;icons($('panel'))}
 function closeBox(){$('shade').hidden=true;hud();persist()}
-function spend(n){if(conflict||visiting)return false;if(D.cash<n){say('Còn thiếu '+(n-D.cash)+' xu');return false}D.cash-=n;return true}
+function spend(n,category){if(conflict||visiting)return false;if(D.cash<n){say('Còn thiếu '+(n-D.cash)+' xu');return false}D.cash-=n;ledger[category]+=n;return true}
 function feed(i){
  const e=D.energy[i]
  show(staff[i]+' · '+(i?'Phục vụ':'Đầu bếp'),
@@ -966,7 +1015,7 @@ function feed(i){
 }
 function menu(){show('Thực đơn','<p>Chọn món bán hôm nay. Mỗi lần nâng cấp tăng 4 xu và 1 điểm kinh nghiệm mỗi phần.</p>'+dishes.map((n,i)=>'<div class=row><canvas data-icon=dish'+i+'></canvas><div><b>'+n+' · Cấp '+D.lv[i]+'</b><small>'+(12+i*2+4*D.lv[i]+items.filter(o=>o.k==='arcade').length)+' xu / phần</small><label><input type=checkbox '+(D.active[i]?'checked':'')+' onchange="toggleDish('+i+')"> Đang bán</label></div><button class=green onclick="upgrade('+i+')">Nâng cấp<small>'+D.lv[i]*65+' xu</small></button></div>').join(''))}
 function toggleDish(i){if(D.active[i]&&D.active.filter(Boolean).length===1)say('Cần bán ít nhất một món');else D.active[i]=!D.active[i];menu();persist()}
-function upgrade(i){if(spend(65*D.lv[i])){D.lv[i]++;hud();persist();menu()}}
+function upgrade(i){if(spend(65*D.lv[i],'upgrades')){D.lv[i]++;hud();persist();menu()}}
 function mission(){let n=D.goal*5;show('Khách quen','<div class=row><canvas data-icon=gift></canvas><div>Phục vụ '+n+' lượt khách<small>'+D.sold+' / '+n+' lượt · Thưởng 100 xu</small></div></div><p>Chạm bong bóng món ăn để tiếp sức bếp. Chạm đĩa trống để dọn bàn ngay.</p><button class=green '+(D.sold<n?'disabled':'')+' onclick="D.cash+=100;D.goal++;closeBox();say(\'Đã nhận 100 xu!\')">Nhận thưởng</button>')}
 async function invite(){
  const url=location.origin+'/'
@@ -1054,7 +1103,7 @@ function commitPlacement(){
  if(!editing||!preview||(!sel&&!tool))return
  const [x,y]=preview
  if(!canPlace(sel?.k||tool,x,y))return
- if(!sel&&!spend(cost[tool]))return
+ if(!sel&&!spend(cost[tool],'decor'))return
  const a=sel||{k:tool}
  a.x=x;a.y=y
  if(!sel)items.push(a)
@@ -1142,7 +1191,7 @@ async function manualSave(){
 function loadRestaurant(game){
  D=structuredClone(game);if(!visiting)upgradeFloor(D);items=D.items.map(([k,x,y])=>({k,x,y}));workers=[{x:2,y:4,i:1},{x:3,y:7,i:2}]
  visitors=[];queue=[];notes=[];clock=0;spawn=0;t=0
- restoreShift();hud()
+ restoreShift();ledger=newLedger();hud()
 }
 function accountDialog(title,html){
  show(title,'<div class="account">'+html+'<p id="feedback" role="status"></p></div>')
