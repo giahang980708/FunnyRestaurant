@@ -37,3 +37,31 @@ jobs:
           persist-credentials: false
       - run: node scripts/release.mjs --publish
 
+  release-v1:
+    needs: deploy
+    if: >-
+      github.event_name == 'push' &&
+      github.repository == 'giahang980708/FunnyRestaurant' &&
+      github.ref == 'refs/heads/main' &&
+      startsWith(github.event.head_commit.message, 'release: Bếp Mơ v1.0.0 [release-v1.0.0]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish v1.0.0 at the deployed merge commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          grep -Fq 'Bếp Mơ · V1.0.0' dist/index.html
+          existing=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v1.0.0" --jq '.[] | select(.ref == "refs/tags/v1.0.0") | .ref')
+          if [[ -n "$existing" ]]; then
+            echo "Tag v1.0.0 already exists"
+            exit 1
+          fi
+          gh release create v1.0.0 --target "$GITHUB_SHA" \
+            --title 'Nhà Hàng Vui Vẻ – Bếp Mơ v1.0.0' --notes-file docs/v1.0.0.md
