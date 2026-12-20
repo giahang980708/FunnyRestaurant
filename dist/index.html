@@ -1,4 +1,4 @@
-<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.20 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 1.0.0 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
 <style>
 *{box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
 :root{--ink:#533522;--edge:#835234;--leaf:#177161;--gap:clamp(8px,1.4vw,20px);--size:46px;--cream:linear-gradient(#fffef3,#ffedc6)}
@@ -964,7 +964,7 @@ function settings(){
   '<button onclick="help()">Hướng dẫn</button><button onclick="invite()">Chia sẻ</button></div>'+
   '<p>Thu phóng · <output id=zoomValue>'+Math.round(z*100)+'%</output></p>'+
   '<input style="width:100%" type=range id=zoomRange min=65 max=260 step=1 value="'+Math.round(z*100)+'" aria-label="Thu phóng" oninput="setZoom(+this.value/100)">'+
-  '<small>Bếp Mơ · V0.20</small>')
+  '<small>Bếp Mơ · V1.0.0</small>')
 }
 function extras(){
  show('Chức năng','<div class=options>'+Array.from(document.querySelectorAll('#dock .secondary'),b=>b.outerHTML).join('')+'</div>')
