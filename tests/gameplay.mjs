@@ -160,3 +160,38 @@ run(`
  assert.equal(sessionTotals().spent,0)
 `)
 console.log('Session report, prices, rewards, expenses, reload and visits passed')
+
+run(`
+ visiting=false
+ paused=false
+ conflict=false
+ loading=false
+ editing=false
+ loadRestaurant(structuredClone(starter))
+ const target=queue[0]
+ target.wait=23
+ assert.equal(kitchenOrders()[0].o,target)
+ const priceBefore=D.cash, countBefore=queue.length
+ for(const block of [v=>visiting=v,v=>paused=v,v=>loading=v,v=>editing=v,v=>conflict=v]){
+  block(true)
+  assert.equal(assistOrder(target),false)
+  block(false)
+ }
+ assert.equal(assistOrder(target),true)
+ assert.equal(assistOrder(target),false)
+ assert.equal(target.ready,true)
+ assert.equal(queue.length,countBefore-1)
+ assert.equal(D.cash,priceBefore)
+ const afterAssist=snapshot()
+ loadRestaurant(JSON.parse(afterAssist))
+ assert.equal(kitchenOrders()[0].o.ready,true)
+ assert.equal(queue.length,countBefore-1)
+ assert.equal(assistOrder(target),false)
+ for(const table of tables().filter(o=>o.phase==='eat').slice(0,4))order(table)
+ const backlog=queue.slice()
+ assert.ok(backlog.length>3)
+ assert.ok(assistOrder(backlog[3]))
+ assert.equal(queue[0],backlog[0])
+ assert.equal(queue[2],backlog[2])
+`)
+console.log('Kitchen priority, assist guards, double click and restored orders passed')
