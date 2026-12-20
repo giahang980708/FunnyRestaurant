@@ -1,0 +1,116 @@
+// Run with playwright-core installed and CHROME_PATH set to a Chromium binary.
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+
+const browser = await chromium.launch({executablePath:process.env.CHROME_PATH})
+try {
+  const page = await browser.newPage()
+  const errors = []
+  page.on('pageerror',err=>errors.push(err.message))
+  // Drive frames explicitly so balances and tables remain stable while checking the UI.
+  await page.addInitScript(()=>{ window.requestAnimationFrame=()=>0 })
+  await page.goto(new URL('../dist/index.html',import.meta.url).href)
+  await page.waitForFunction(()=>!document.body.classList.contains('connecting'),null,{polling:100})
+  for (const [width,height] of [[1280,720],[390,844],[320,568],[740,360],[768,1024]]) {
+    await page.setViewportSize({width,height})
+    const result = await page.evaluate(()=>{
+      resize()
+      draw()
+      const controls=[...document.querySelectorAll('button')].filter(b=>b.offsetWidth)
+      const invalid=controls.filter(b=>{
+        const r=b.getBoundingClientRect()
+        return r.left<0 || r.top<0 || r.right>innerWidth+1 || r.bottom>innerHeight+1 ||
+          !b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+      })
+      if(invalid.length) return invalid.map(b=>b.outerHTML.slice(0,100))
+      const check=(condition,label)=>{if(!condition) throw Error(label)}
+      const open=(button,title)=>{
+        button.click()
+        check(!$('shade').hidden && $('panelTitle').textContent===title,title)
+        $('panel').querySelector('button').click()
+        check($('shade').hidden,'close '+title)
+      }
+      check($('shade').hidden && !$('team'),'no persistent staff panel')
+      const save=snapshot()
+      open($('teamBtn'),'Nhân viên')
+      open($('kitchen'),'Nhà bếp')
+      open($('settingsBtn'),'Cài đặt')
+      open($('news'),'Thông báo')
+      open($('quests').children[0],'Khách quen')
+      open($('quests').children[1],'Thành tựu')
+      open($('quests').children[2],'Trong ca')
+      open($('dock').children[1],'Thực đơn')
+      for(const [i,name] of ['Cửa hàng','Kho đồ','Sổ quán'].entries()){
+        if($('extra').offsetWidth){
+          $('extra').click()
+          open($('panel').querySelectorAll('.secondary')[i],name)
+        }else open($('dock').children[4+i],name)
+      }
+      $('fold').click()
+      check(!$('dock').offsetWidth,'collapse')
+      $('fold').click()
+      check($('dock').offsetWidth,'expand')
+      $('pause').click()
+      check(paused,'pause')
+      $('pause').click()
+      $('speed').click()
+      check(rate===2,'speed')
+      $('speed').click()
+      $('resetZoom').click()
+      check(z===1 && !dx && !dy,'reset zoom')
+      $('dock').children[3].click()
+      check(editing && $('foot').hidden,'edit')
+      finish()
+      build(2)
+      const spot=[...placement][0]
+      arrange(Math.floor(spot/10),spot%10)
+      check(!$('placeNow').hidden,'preview')
+      finish()
+      check(snapshot()===save,'UI changed save')
+      return []
+    })
+    assert.deepEqual(result,[],width+'x'+height)
+    console.log('OK',width,height)
+  }
+  // Load an existing shop, then visit a friend without touching production.
+  const game = await page.evaluate(()=>JSON.parse(snapshot()))
+  const index = new URL('../dist/index.html',import.meta.url)
+  const writes=[]
+  await page.route('https://portal.test/**',route=>{
+    const req=route.request(), path=new URL(req.url()).pathname
+    if(path==='/index.html')return route.fulfill({path:index.pathname})
+    if(path==='/api/save')writes.push(req.postDataJSON())
+    const savedAt=Date.now()
+    const json={
+      '/api/me':{id:'owner',name:'Quán của tôi',revision:'r1',savedAt,game},
+      '/api/save':{revision:'r2',savedAt},
+      '/api/visit':{name:'Quán bạn',savedAt,game},
+      '/api/friends':[]
+    }[path]
+    return json?route.fulfill({json}):route.abort()
+  })
+  await page.goto('https://portal.test/index.html')
+  await page.waitForFunction(()=>!loading,null,{polling:100})
+  assert.equal(await page.textContent('#shopTitle'),'Quán của tôi')
+  await page.evaluate(async()=>{
+    advance(.2)
+    draw()
+    await manualSave()
+    await socialPanel()
+  })
+  assert.equal(writes[0].revision,'r1')
+
+  assert.equal(await page.textContent('#panelTitle'),'Quán của tôi')
+  await page.goto('https://portal.test/index.html?visit=friend')
+  await page.waitForFunction(()=>!loading,null,{polling:100})
+  assert.match(await page.textContent('#tourTitle'),/Quán bạn/)
+  assert.ok(await page.isHidden('#foot'))
+  assert.ok(await page.isVisible('#social'))
+  const before=writes.length
+  await page.evaluate(()=>sync())
+  assert.equal(writes.length,before)
+  assert.deepEqual(errors,[])
+  console.log('OK API · shop, save, social panel and read-only visit')
+} finally {
+  await browser.close()
+}
