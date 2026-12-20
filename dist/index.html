@@ -1,4 +1,4 @@
-<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.19 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.20 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
 <style>
 *{box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
 :root{--ink:#533522;--edge:#835234;--leaf:#177161;--gap:clamp(8px,1.4vw,20px);--size:46px;--cream:linear-gradient(#fffef3,#ffedc6)}
@@ -183,6 +183,29 @@ input{accent-color:var(--leaf)}
  .roster .row{grid-template-columns:32px minmax(0,1fr) 68px;gap:6px}
  .roster .row button{font-size:13px}
  .roster .row small{font-size:11px}
+}
+
+.dishMenu{clear:both;padding-top:7px;font-variant-numeric:tabular-nums}
+.dishMenu .fund{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;background:#205446;color:#fff7df;padding:12px;border-radius:14px;font-size:14px}
+.dishMenu .fund b{color:#ffe496}
+.dishCard{padding:12px;margin-top:10px;border:1px solid #dfc69e;border-radius:16px;background:#fffcf3}
+.dishTop,.dishActions,.dishFacts{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dishTop canvas[data-icon]{width:50px;background:#fbebcc;border-radius:50%}
+.dishTop div{flex:1}
+.dishTop small{color:#735031}
+.dishTop b{font-size:16px}
+.dishTop span{padding:5px 8px;border-radius:10px;background:#f7e5bf;font-size:13px}
+.dishFacts{margin:8px 0;border-top:1px dashed #d7bb8d;padding-top:8px;font-size:14px;color:#21604e}
+.dishActions{flex-wrap:wrap;font-size:14px}
+.dishActions label{display:flex;gap:5px;align-items:center;cursor:pointer;min-height:40px}
+.dishActions input{width:18px;height:18px;margin:0}
+.dishActions button{font-size:14px;padding:8px 10px;min-height:42px}
+.dishActions button:disabled{opacity:1;color:#6e5139;background:#eee2cc;box-shadow:none;border-color:#d8be96}
+.dishMenu p{font-size:13px;margin:10px 0 0}
+@media(max-width:420px){
+ .dishCard{padding:7px;margin-top:7px}.dishFacts{margin:5px 0;padding-top:5px}.dishTop canvas[data-icon]{width:38px}
+ .dishMenu .fund,.dishFacts,.dishActions,.dishActions button{font-size:12px}
+ .dishActions button{padding:7px}.dishTop b{font-size:14px}
 }
 </style>
 <canvas id=scene aria-label="Nhà hàng Bếp Mơ"></canvas>
@@ -866,7 +889,11 @@ function sessionTotals(){
  return {revenue,portions,spent,net,other:net+spent-revenue}
 }
 function pop(o,s){let [x,y]=P(o.x,o.y);notes.push({x,y:y-88,s,life:1.6})}
-function gain(o){if(visiting)return;let amount=12+o.d*2+4*D.lv[o.d]+items.filter(v=>v.k==='arcade').length;D.cash+=amount;ledger.sales[o.d].count++;ledger.sales[o.d].total+=amount;D.sold++;D.rep=Math.min(100,D.rep+1);D.xp+=5+D.lv[o.d];pop(o,'+'+amount+' xu');ping(860);if(D.xp>=40*D.lvl){D.xp-=40*D.lvl;D.lvl++;D.cash+=90;say('Lên cấp '+D.lvl+'! Nhận 90 xu')}}
+function dishPrice(i,level=D.lv[i]){
+ return 12+i*2+4*level+items.filter(v=>v.k==='arcade').length
+}
+function dishXP(level){return 5+level}
+function gain(o){if(visiting)return;let amount=dishPrice(o.d);D.cash+=amount;ledger.sales[o.d].count++;ledger.sales[o.d].total+=amount;D.sold++;D.rep=Math.min(100,D.rep+1);D.xp+=dishXP(D.lv[o.d]);pop(o,'+'+amount+' xu');ping(860);if(D.xp>=40*D.lvl){D.xp-=40*D.lvl;D.lvl++;D.cash+=90;say('Lên cấp '+D.lvl+'! Nhận 90 xu')}}
 function update(dt){t+=dt;clock+=dt;spawn-=dt;if(spawn<=0){let a=tables().find(o=>!o.phase);if(a)visit(a);spawn=.75}
 updateEnergy(dt);let mult=i=>.5+D.energy[i]/150;
 for(let g of visitors)if(move(g,dt,g.arriving||g.leaving?3.3:2.55)){
@@ -937,7 +964,7 @@ function settings(){
   '<button onclick="help()">Hướng dẫn</button><button onclick="invite()">Chia sẻ</button></div>'+
   '<p>Thu phóng · <output id=zoomValue>'+Math.round(z*100)+'%</output></p>'+
   '<input style="width:100%" type=range id=zoomRange min=65 max=260 step=1 value="'+Math.round(z*100)+'" aria-label="Thu phóng" oninput="setZoom(+this.value/100)">'+
-  '<small>Bếp Mơ · V0.19</small>')
+  '<small>Bếp Mơ · V0.20</small>')
 }
 function extras(){
  show('Chức năng','<div class=options>'+Array.from(document.querySelectorAll('#dock .secondary'),b=>b.outerHTML).join('')+'</div>')
@@ -1112,9 +1139,57 @@ function setZoom(value){
 function show(title,body){$('toast').hidden=true;$('panel').innerHTML='<button aria-label="Đóng" onclick="closeBox()">✕</button><h2 id=panelTitle>'+title+'</h2>'+body;$('shade').hidden=false;icons($('panel'))}
 function closeBox(){$('shade').hidden=true;hud();persist()}
 function spend(n,category){if(conflict||visiting)return false;if(D.cash<n){say('Còn thiếu '+(n-D.cash)+' xu');return false}D.cash-=n;ledger[category]+=n;return true}
-function menu(){show('Thực đơn','<p>Chọn món bán hôm nay. Mỗi lần nâng cấp tăng 4 xu và 1 điểm kinh nghiệm mỗi phần.</p>'+dishes.map((n,i)=>'<div class=row><canvas data-icon=dish'+i+'></canvas><div><b>'+n+' · Cấp '+D.lv[i]+'</b><small>'+(12+i*2+4*D.lv[i]+items.filter(o=>o.k==='arcade').length)+' xu / phần</small><label><input type=checkbox '+(D.active[i]?'checked':'')+' onchange="toggleDish('+i+')"> Đang bán</label></div><button class=green onclick="upgrade('+i+')">Nâng cấp<small>'+D.lv[i]*65+' xu</small></button></div>').join(''))}
-function toggleDish(i){if(D.active[i]&&D.active.filter(Boolean).length===1)say('Cần bán ít nhất một món');else D.active[i]=!D.active[i];menu();persist()}
-function upgrade(i){if(spend(65*D.lv[i],'upgrades')){D.lv[i]++;hud();persist();menu()}}
+function canEditMenu(){return !visiting&&!loading&&!conflict}
+function upgradeCost(i){return 65*D.lv[i]}
+function menu(scroll=0){
+ const active=D.active.filter(Boolean).length
+ const cards=dishes.map((name,i)=>{
+  const price=upgradeCost(i),short=price-D.cash
+  const locked=!canEditMenu()||(D.active[i]&&active===1)
+  return '<div class=dishCard><div class=dishTop><canvas data-icon=dish'+i+'></canvas><div><b>'+name+
+   '</b><small>Phiên này · '+ledger.sales[i].count+' phần</small></div><span>Cấp '+D.lv[i]+'</span></div>'+
+   '<div class=dishFacts><span>'+dishPrice(i)+' xu / phần</span><span>+'+dishXP(D.lv[i])+' XP / phần</span></div>'+
+   '<div class=dishActions><label><input type=checkbox aria-label="Bán '+name+'" '+(D.active[i]?'checked ':'')+(locked?'disabled ':'')+
+   'onchange="toggleDish('+i+')">'+(D.active[i]?'Đang bán':'Tạm nghỉ')+'</label>'+
+   '<button class=green aria-label="Nâng cấp '+name+' · '+price+' xu" '+(short>0||!canEditMenu()?'disabled ':'')+
+   'onclick="previewDish('+i+')">'+(short>0?'Thiếu '+short+' xu':'Nâng cấp · '+price+' xu')+'</button></div></div>'
+ }).join('')
+ show('Thực đơn','<section class=dishMenu><div class=fund><span>Đang bán '+active+'/'+dishes.length+' món</span><b>Quỹ '+D.cash+' xu</b></div>'+
+  (active===1?'<p>Cần bán ít nhất một món. Hãy bật món khác trước khi tắt món cuối.</p>':'')+cards+'</section>')
+ $('panel').scrollTop=scroll
+}
+function toggleDish(i){
+ if(!canEditMenu()||!dishes[i])return
+ if(!D.active[i]||D.active.filter(Boolean).length>1){
+  D.active[i]=!D.active[i]
+  persist()
+ }
+ menu($('panel').scrollTop)
+ $('panel').querySelectorAll('.dishActions input')[i].focus({preventScroll:true})
+}
+function previewDish(i){
+ if(!canEditMenu()||!dishes[i])return
+ const level=D.lv[i],cost=upgradeCost(i),scroll=$('panel').scrollTop
+ show('Nâng cấp món','<section class=dishMenu><div class=fund><span>Quỹ sau nâng cấp</span><b>'+(D.cash-cost)+' xu</b></div>'+
+  '<div class=dishCard><div class=dishTop><canvas data-icon=dish'+i+'></canvas><div><b>'+dishes[i]+'</b><small>Cấp '+level+' → '+(level+1)+'</small></div></div>'+
+  '<div class=dishFacts><span>Giá bán mỗi phần</span><b>'+dishPrice(i)+' → '+dishPrice(i,level+1)+' xu</b></div>'+
+  '<div class=dishFacts><span>XP mỗi phần</span><b>'+dishXP(level)+' → '+dishXP(level+1)+'</b></div>'+
+  '<div class=dishActions><button id=cancelDish>Quay lại</button><button class=green id=confirmDish>Xác nhận · '+cost+' xu</button></div></div></section>')
+ $('panel').scrollTop=0
+ $('cancelDish').onclick=()=>menu(scroll)
+ const confirm=$('confirmDish')
+ confirm.disabled=D.cash<cost
+ confirm.onclick=()=>{
+  if(!confirm.isConnected||confirm.disabled||!canEditMenu()||D.lv[i]!==level)return
+  confirm.disabled=true
+  if(!spend(cost,'upgrades'))return menu(scroll)
+  D.lv[i]++
+  hud()
+  persist()
+  menu(scroll)
+  say(dishes[i]+' đã lên cấp '+D.lv[i])
+ }
+}
 function mission(){let n=D.goal*5;show('Khách quen','<div class=row><canvas data-icon=gift></canvas><div>Phục vụ '+n+' lượt khách<small>'+D.sold+' / '+n+' lượt · Thưởng 100 xu</small></div></div><p>Chạm bong bóng món ăn để tiếp sức bếp. Chạm đĩa trống để dọn bàn ngay.</p><button class=green '+(D.sold<n?'disabled':'')+' onclick="D.cash+=100;D.goal++;closeBox();say(\'Đã nhận 100 xu!\')">Nhận thưởng</button>')}
 async function invite(){
  const url=location.origin+'/'
