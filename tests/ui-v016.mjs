@@ -34,6 +34,11 @@ try {
       const save=snapshot()
       open($('teamBtn'),'Nhân viên')
       open($('kitchen'),'Nhà bếp')
+      kitchenPanel()
+      $('panel').querySelector('.kBoard details').open=true
+      check($('panel').scrollWidth<=$('panel').clientWidth+1,'kitchen overflow')
+      check($('panel').querySelectorAll('.ticket').length===kitchenOrders().length,'all tickets')
+      closeBox()
       open($('settingsBtn'),'Cài đặt')
       open($('news'),'Thông báo')
       open($('quests').children[0],'Khách quen')
@@ -87,6 +92,20 @@ try {
     }),true)
   }
   await page.evaluate(()=>closeBox())
+  await page.evaluate(()=>{
+    const before=snapshot()
+    queue[0].wait=22
+    hud()
+    if(!$('kitchen').classList.contains('notice'))throw Error('missing alert')
+    kitchenPanel()
+    const target=queue[0], btn=document.querySelector('.ticket.urgent button')
+    const size=queue.length
+    btn.click()
+    btn.click()
+    if(!target.ready||queue.length!==size-1)throw Error('assist failed')
+    closeBox()
+    loadRestaurant(JSON.parse(before))
+  })
   // Load an existing shop, then visit a friend without touching production.
   const game = await page.evaluate(()=>JSON.parse(snapshot()))
   const index = new URL('../dist/index.html',import.meta.url)

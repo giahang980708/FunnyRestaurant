@@ -1,4 +1,4 @@
-<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.17 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.18 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
 <style>
 *{box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
 :root{--ink:#533522;--edge:#835234;--leaf:#177161;--gap:clamp(8px,1.4vw,20px);--size:46px;--cream:linear-gradient(#fffef3,#ffedc6)}
@@ -147,6 +147,23 @@ input{accent-color:var(--leaf)}
 .book .barTrack i{display:block;height:100%;border-radius:6px;background:#31866b}
 .book .row{gap:8px}
 .book .row b,.book .line b{overflow-wrap:anywhere}
+
+.kBoard{clear:both}
+.kBoard .summary{border-radius:16px;background:#215649;color:#fff9e4;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;padding:12px 0;font-size:12px}
+.kBoard .summary b{display:block;font-size:23px;color:#ffe294}
+.kBoard .summary div+div{border-left:1px solid #ffffff50}
+.kBoard p{font-size:13px;color:#724c31;margin:10px 0}
+.ticket{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:9px;padding:10px 8px;background:#fffdf4;border:1px solid #ebd7b5;border-radius:14px;margin-bottom:8px}
+.ticket small{color:#715136}
+.ticket.urgent{background:#ffead7;border-color:#e79765}
+.ticket.urgent small:first-of-type{color:#9b3519}
+.ticket .done{color:#176456;font-size:12px;text-align:right;max-width:72px}
+.ticket button{font-size:13px;padding:8px 10px}
+.ticket progress{display:block;width:100%;height:8px;accent-color:#247867;margin-top:3px}
+.ticket>div{min-width:0;overflow-wrap:anywhere}
+.kBoard details{margin:12px 0}
+.kBoard summary{cursor:pointer}
+@media(max-width:420px){.ticket{gap:5px;padding:9px 6px}.ticket canvas[data-icon]{width:32px}.ticket button{padding:6px}.ticket .done{max-width:60px}}
 </style>
 <canvas id=scene aria-label="Nhà hàng Bếp Mơ"></canvas>
 <header>
@@ -888,6 +905,9 @@ function hud(){
  const low=D.energy.some(e=>e<=30)
  staff.forEach((name,i)=>{$('p'+i).textContent=name+' · Năng lượng '+Math.round(D.energy[i])+'%.'})
  $('teamBtn').classList.toggle('notice',low)
+ const urgent=tables().filter(o=>o.phase==='wait'&&o.wait>=20).length
+ $('kitchen').classList.toggle('notice',urgent>0)
+ $('kitchen').setAttribute('aria-label',urgent?'Nhà bếp · '+urgent+' bàn chờ lâu':'Nhà bếp')
  $('news').classList.toggle('notice',low||ready||conflict||offline)
 }
 function settings(){
@@ -897,7 +917,7 @@ function settings(){
   '<button onclick="help()">Hướng dẫn</button><button onclick="invite()">Chia sẻ</button></div>'+
   '<p>Thu phóng · <output id=zoomValue>'+Math.round(z*100)+'%</output></p>'+
   '<input style="width:100%" type=range id=zoomRange min=65 max=260 step=1 value="'+Math.round(z*100)+'" aria-label="Thu phóng" oninput="setZoom(+this.value/100)">'+
-  '<small>Bếp Mơ · V0.17</small>')
+  '<small>Bếp Mơ · V0.18</small>')
 }
 function extras(){
  show('Chức năng','<div class=options>'+Array.from(document.querySelectorAll('#dock .secondary'),b=>b.outerHTML).join('')+'</div>')
@@ -908,14 +928,53 @@ function inventory(){
   '<div class=row><div>'+name+'</div>× '+n+'</div>').join('')+
   '<button onclick="build(0)">Di chuyển hoặc bán</button> <button class=green onclick="shop()">Mua thêm</button>')
 }
-function kitchenPanel(){
- const pending=tables().filter(o=>o.phase==='wait')
- show('Nhà bếp',dishes.map((name,i)=>{
-  const orders=pending.filter(o=>o.d===i)
-  const ready=orders.filter(o=>o.ready).length
-  return '<div class=row><canvas data-icon=dish'+i+'></canvas><div>'+name+
-   '<small>'+ (orders.length-ready)+' đang nấu hoặc chờ · '+ready+' chờ phục vụ</small></div></div>'
- }).join('')+'<button class=green onclick="menu()">Chỉnh thực đơn</button>')
+function assistOrder(o){
+ if(loading||visiting||paused||editing||conflict||o?.phase!=='wait'||o.ready)return false
+ const index=queue.indexOf(o)
+ if(index<0)return false
+ queue.splice(index,1)
+ o.cook=4
+ o.ready=true
+ pop(o,'Xong!')
+ return true
+}
+function kitchenOrders(){
+ return tables().map((o,i)=>({o,number:i+1})).filter(({o})=>o.phase==='wait')
+  .sort((a,b)=>b.o.wait-a.o.wait||a.number-b.number)
+}
+function kitchenPanel(keepPosition=false){
+ const scroll=keepPosition?$('panel').scrollTop:0
+ const orders=kitchenOrders()
+ const ready=orders.filter(({o})=>o.ready).length
+ const cooking=Math.min(3,queue.length)
+ const stats=[[queue.length-cooking,'Xếp hàng'],[cooking,'Đang nấu'],[ready,'Đã nấu xong']]
+ const tickets=orders.map(({o,number})=>{
+  const name=dishes[o.d], index=queue.indexOf(o)
+  const warning=o.warn?'Khách đã mất hài lòng':o.wait>=20?'Còn '+Math.ceil(26-o.wait)+' giây trước khi trừ điểm':''
+  const state=o.ready?(o.busy?'Đang mang ra':'Chờ phục vụ'):index<3?'Đang nấu':'Chờ bếp'
+  return '<div class="ticket '+(warning?'urgent':'')+'"><canvas data-icon=dish'+o.d+'></canvas>'+
+   '<div>Bàn '+number+' · '+name+'<small>'+Math.floor(o.wait)+' giây'+(warning?' · '+warning:'')+'</small>'+
+   (o.ready?'':'<small>'+state+'</small><progress aria-label="Tiến độ bàn '+number+'" max="3.8" value="'+o.cook+'"></progress>')+'</div>'+
+   (o.ready?'<span class=done>'+state+'</span>':'<button class=green aria-label="Tiếp sức bàn '+number+'" '+(paused||visiting||conflict||loading||editing?'disabled':'')+'>Tiếp sức</button>')+'</div>'
+ }).join('')
+ const byDish=dishes.map((name,i)=>{
+  const group=orders.filter(({o})=>o.d===i)
+  const done=group.filter(({o})=>o.ready).length
+  return '<div class=row><canvas data-icon=dish'+i+'></canvas><div>'+name+'<small>'+(group.length-done)+' chưa xong · '+done+' đã nấu xong</small></div></div>'
+ }).join('')
+ show('Nhà bếp','<section class=kBoard><div class=summary>'+stats.map(([n,label])=>'<div><b>'+n+'</b>'+label+'</div>').join('')+'</div>'+
+  (orders.length?'<p>'+(paused?'Hãy tiếp tục trò chơi để tiếp sức.':'Bàn chờ lâu nhất ở trên. Tiếp sức để nấu xong ngay một món. Thời gian dừng khi mở bảng.')+'</p>'+tickets:'<p>Đã phục vụ hết đơn. Bếp sẵn sàng đón khách mới!</p>')+
+  '<details><summary>Tổng hợp theo món</summary>'+byDish+'</details><button class=green onclick="menu()">Chỉnh thực đơn</button></section>')
+ $('panel').querySelectorAll('.ticket').forEach((row,i)=>{
+  const btn=row.querySelector('button')
+  if(btn)btn.onclick=()=>{
+   if(!assistOrder(orders[i].o))return
+   persist()
+   hud()
+   kitchenPanel(true)
+  }
+ })
+ $('panel').scrollTop=scroll
 }
 function eventsPanel(){
  const count=phase=>tables().filter(o=>o.phase===phase).length
@@ -1115,7 +1174,7 @@ screenC.onpointerdown=e=>{down=[e.clientX,e.clientY,dx,dy];screenC.setPointerCap
 screenC.onpointermove=e=>{hover=preview?null:cell(e);if(!down)return;let x=e.clientX-down[0],y=e.clientY-down[1];if(Math.hypot(x,y)>6){down[4]=1;dx=Math.max(-S*510,Math.min(S*510,down[2]+x));dy=Math.max(-S*300,Math.min(S*300,down[3]+y))}}
 screenC.onpointercancel=()=>down=null;
 screenC.onpointerup=e=>{let a=down;down=null;if(!a||a[4]||visiting||loading||conflict)return;let [x,y]=coords(e);if(editing){if(!sel&&!tool){let m=items.find(o=>{let [u,v]=P(o.x,o.y);return Math.abs(u-x)<31&&y<v&&y>v-(o.k==='table'?41:60)});if(m)return arrange(m.x,m.y)}return arrange(...cell(e))}
-if(paused)return;let q=tables().find(o=>{let [u,v]=P(o.x,o.y);return o.phase==='wait'&&!o.ready&&Math.hypot(u+bubble(o)[0]-x,v+bubble(o)[1]-y)<34});if(q){if(q.ready)say('Món đã sẵn sàng, chờ phục vụ');else{q.cook=4;queue=queue.filter(o=>o!==q);q.ready=true;pop(q,'Xong!')}return}
+if(paused)return;let q=tables().find(o=>{let [u,v]=P(o.x,o.y);return o.phase==='wait'&&!o.ready&&Math.hypot(u+bubble(o)[0]-x,v+bubble(o)[1]-y)<34});if(q){assistOrder(q);return}
 for(let o of tables()){let [u,v]=P(o.x,o.y);if(Math.hypot(x-u,y-v+24)<38){if(o.phase==='dirty'){for(let w of workers)if(w.o===o){w.o=null;w.route=[]}o.phase='';o.busy=o.warn=false;D.cash+=3;pop(o,'+3 xu');hud()}else say(o.phase==='eat'?'Khách đang ăn '+dishes[o.d].toLowerCase():o.phase==='wait'?'Đang chờ '+dishes[o.d].toLowerCase():'Đang đón khách');return}}}
 screenC.onwheel=e=>scaleBy(e.deltaY>0?.91:1.1)
 onkeydown=e=>{if(visiting||loading)return;if(e.key==='Escape'){closeBox();finish()}if(e.code==='Space'&&e.target===document.body)stopGame()}
