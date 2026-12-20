@@ -72,6 +72,21 @@ try {
     assert.deepEqual(result,[],width+'x'+height)
     console.log('OK',width,height)
   }
+  await page.evaluate(()=>{
+    for(const d of [0,1,1,2])gain({x:2,y:2,d})
+    report()
+    document.querySelector('.book details').open=true
+  })
+  for(const [width,height] of [[320,568],[740,360],[1280,720]]){
+    await page.setViewportSize({width,height})
+    assert.equal(await page.evaluate(()=>{
+      const panel=$('panel')
+      return $('money').textContent===String(D.cash) && panel.querySelector('.overview').getBoundingClientRect().top >= $('panelTitle').getBoundingClientRect().bottom && panel.scrollWidth<=panel.clientWidth+1 &&
+        panel.querySelectorAll('.book .row').length===3 &&
+        $('netChange').textContent.startsWith('+')
+    }),true)
+  }
+  await page.evaluate(()=>closeBox())
   // Load an existing shop, then visit a friend without touching production.
   const game = await page.evaluate(()=>JSON.parse(snapshot()))
   const index = new URL('../dist/index.html',import.meta.url)
