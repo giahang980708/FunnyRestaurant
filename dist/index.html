@@ -1,4 +1,4 @@
-<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.18 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>Bếp Mơ 0.19 • Quán nhỏ bên phố</title><meta name="description" content="Mở quán nhỏ của bạn, nấu món ngon và đón những vị khách dễ thương trong Bếp Mơ.">
 <style>
 *{box-sizing:border-box;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}
 :root{--ink:#533522;--edge:#835234;--leaf:#177161;--gap:clamp(8px,1.4vw,20px);--size:46px;--cream:linear-gradient(#fffef3,#ffedc6)}
@@ -164,6 +164,26 @@ input{accent-color:var(--leaf)}
 .kBoard details{margin:12px 0}
 .kBoard summary{cursor:pointer}
 @media(max-width:420px){.ticket{gap:5px;padding:9px 6px}.ticket canvas[data-icon]{width:32px}.ticket button{padding:6px}.ticket .done{max-width:60px}}
+
+.roster{clear:both;padding-top:8px;font-variant-numeric:tabular-nums}
+.roster .row{display:grid;grid-template-columns:44px minmax(0,1fr) 84px;gap:10px;padding:12px 0;align-items:center}
+.roster .row button{width:100%;font-size:14px;padding:8px 0;min-height:44px}
+.roster .row canvas{background:#f9e8c6;border-radius:50%;width:100%}
+.roster .row small{margin-top:2px}
+.roster .row meter{margin-top:3px;height:14px}
+.roster .row button:disabled{color:#59452c;background:#efe4ce;opacity:1;box-shadow:none;border-color:#cfba97}
+.autoMeal{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#e3f0da;border-radius:14px;color:#204f3e;cursor:pointer}
+.autoMeal input{flex:none;width:20px;height:20px;margin:0}
+.autoMeal small{margin-top:2px}
+.mealInfo{background:#f6e8cb;border-radius:14px;margin-bottom:10px;padding:12px}
+.mealInfo p{margin:0 0 10px}
+.mealActions{display:flex;gap:8px;flex-wrap:wrap}
+.roster .budget{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px;color:#765338;padding:0 0 8px}
+@media(max-width:420px){
+ .roster .row{grid-template-columns:32px minmax(0,1fr) 68px;gap:6px}
+ .roster .row button{font-size:13px}
+ .roster .row small{font-size:11px}
+}
 </style>
 <canvas id=scene aria-label="Nhà hàng Bếp Mơ"></canvas>
 <header>
@@ -917,7 +937,7 @@ function settings(){
   '<button onclick="help()">Hướng dẫn</button><button onclick="invite()">Chia sẻ</button></div>'+
   '<p>Thu phóng · <output id=zoomValue>'+Math.round(z*100)+'%</output></p>'+
   '<input style="width:100%" type=range id=zoomRange min=65 max=260 step=1 value="'+Math.round(z*100)+'" aria-label="Thu phóng" oninput="setZoom(+this.value/100)">'+
-  '<small>Bếp Mơ · V0.18</small>')
+  '<small>Bếp Mơ · V0.19</small>')
 }
 function extras(){
  show('Chức năng','<div class=options>'+Array.from(document.querySelectorAll('#dock .secondary'),b=>b.outerHTML).join('')+'</div>')
@@ -1017,10 +1037,37 @@ function setAutoFeed(enabled){
  persist()
 }
 function mealOption(){
- return '<label class="row"><input type="checkbox" '+(D.autoFeed?'checked':'')+' onchange="setAutoFeed(this.checked)">Tự cho cả đội ăn khi còn 50% năng lượng · 25 xu mỗi bữa</label>'
+ return '<label class=autoMeal><input type=checkbox '+(D.autoFeed?'checked':'')+' onchange="setAutoFeed(this.checked)"><span>Tự động cho ăn<small>Khi từng người còn 50% năng lượng trở xuống · 25 xu mỗi bữa</small></span></label>'
 }
-function roster(){
- show('Nhân viên',staff.map((n,i)=>'<div class=row><canvas data-icon="'+i+'"></canvas><div>'+n+' · '+(i?'Phục vụ':'Đầu bếp')+'<small>Năng lượng '+D.energy[i].toFixed(1)+'%</small><meter min=0 max=100 low=30 high=70 optimum=100 value='+D.energy[i]+'></meter></div><button onclick="feed('+i+')">'+(D.energy[i]>=100?'Đã đầy':'Cho ăn')+'</button></div>').join('')+mealOption())
+function roster(selected=-1){
+ const blocked=visiting||loading||conflict
+ const rows=staff.map((n,i)=>{
+  const e=D.energy[i],full=e>=100
+  return '<div class=row><canvas data-icon="'+i+'"></canvas><div>'+n+' · '+(i?'Phục vụ':'Đầu bếp')+
+   '<small>Năng lượng '+e.toFixed(1)+'%</small><meter aria-label="Năng lượng của '+n+'" min=0 max=100 low=30 high=70 optimum=100 value="'+e+'"></meter></div>'+
+   '<button class=green aria-label="'+(full?n+' đã đầy năng lượng':'Cho '+n+' ăn')+'" '+(full||blocked||D.cash<25?'disabled':'')+' onclick="roster('+i+')">'+(full?'Đã đầy':'Cho ăn')+'</button></div>'
+ }).join('')
+ const budget='<div class=budget><span>Quỹ quán · '+D.cash+' xu</span><span>'+(D.cash<25?'Thiếu '+(25-D.cash)+' xu cho một bữa':'25 xu mỗi bữa')+'</span></div>'
+ let info=''
+ if(selected>=0){
+  const e=D.energy[selected]
+  info='<div class=mealInfo><p>'+staff[selected]+' · '+e.toFixed(1)+'% → '+Math.min(100,e+50).toFixed(1)+'% năng lượng</p>'+
+   '<div class=mealActions><button id=confirmMeal class=green>Xác nhận · 25 xu</button><button onclick="roster()">Hủy</button></div></div>'
+ }
+ show('Nhân viên','<section class=roster>'+budget+rows+info+mealOption()+'</section>')
+ if(selected>=0){
+  const button=$('confirmMeal')
+  button.onclick=()=>{
+   if(!button.isConnected||button.disabled)return
+   button.disabled=true
+   const ok=giveMeal(selected)
+   if(ok){hud();persist()}
+   roster()
+   if(ok)say(staff[selected]+' đã ăn · −25 xu')
+  }
+  button.focus()
+  button.scrollIntoView({block:'nearest'})
+ }
 }
 function report(){
  hud()
@@ -1065,13 +1112,6 @@ function setZoom(value){
 function show(title,body){$('toast').hidden=true;$('panel').innerHTML='<button aria-label="Đóng" onclick="closeBox()">✕</button><h2 id=panelTitle>'+title+'</h2>'+body;$('shade').hidden=false;icons($('panel'))}
 function closeBox(){$('shade').hidden=true;hud();persist()}
 function spend(n,category){if(conflict||visiting)return false;if(D.cash<n){say('Còn thiếu '+(n-D.cash)+' xu');return false}D.cash-=n;ledger[category]+=n;return true}
-function feed(i){
- const e=D.energy[i]
- show(staff[i]+' · '+(i?'Phục vụ':'Đầu bếp'),
-  '<div class=row><canvas data-icon="'+i+'"></canvas>Năng lượng '+e.toFixed(1)+'%</div>'+
-  '<p>Một bữa hồi tối đa 50 điểm năng lượng. Nhân viên khỏe sẽ làm việc nhanh hơn.</p>'+
-  '<button class=green '+(e>=100?'disabled':'')+' onclick="if(giveMeal('+i+'))closeBox()">'+(e>=100?'Đã đầy năng lượng':'Cho ăn · 25 xu')+'</button>'+mealOption())
-}
 function menu(){show('Thực đơn','<p>Chọn món bán hôm nay. Mỗi lần nâng cấp tăng 4 xu và 1 điểm kinh nghiệm mỗi phần.</p>'+dishes.map((n,i)=>'<div class=row><canvas data-icon=dish'+i+'></canvas><div><b>'+n+' · Cấp '+D.lv[i]+'</b><small>'+(12+i*2+4*D.lv[i]+items.filter(o=>o.k==='arcade').length)+' xu / phần</small><label><input type=checkbox '+(D.active[i]?'checked':'')+' onchange="toggleDish('+i+')"> Đang bán</label></div><button class=green onclick="upgrade('+i+')">Nâng cấp<small>'+D.lv[i]*65+' xu</small></button></div>').join(''))}
 function toggleDish(i){if(D.active[i]&&D.active.filter(Boolean).length===1)say('Cần bán ít nhất một món');else D.active[i]=!D.active[i];menu();persist()}
 function upgrade(i){if(spend(65*D.lv[i],'upgrades')){D.lv[i]++;hud();persist();menu()}}
